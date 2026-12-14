@@ -12,10 +12,6 @@ void ui_event_dice(lv_event_t * e)
     if (event_code == LV_EVENT_GESTURE && lv_indev_get_gesture_dir(lv_indev_active()) == LV_DIR_BOTTOM && _ui_gesture_mine(e)) {
         _ui_screen_change(&ui_menu, LV_SCR_LOAD_ANIM_OUT_BOTTOM, 500, 0, &ui_menu_screen_init);
     }
-    if (event_code == LV_EVENT_SCREEN_LOADED) {
-        var_decision_maker_choice_set("Don't know");
-        bindings_apply();
-    }
 }
 
 void ui_event_center_triangle(lv_event_t * e)
@@ -36,6 +32,22 @@ void ui_event_center_triangle(lv_event_t * e)
     }
 }
 
+void ui_event_choose_die_btn(lv_event_t * e)
+{
+    lv_event_code_t event_code = lv_event_get_code(e);
+    lv_obj_t * target = (lv_obj_t *)lv_event_get_target_obj(e);
+    (void)target;
+
+    if (event_code == LV_EVENT_CLICKED) {
+        var_die_choice_toggle = (bool)(((((float)var_die_choice_toggle) == 0.0f) ? 1.0f : 0.0f));
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_dice = (int32_t)((float)var_die_chosen);
+        bindings_apply();
+    }
+}
+
 void ui_event_d12(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
@@ -44,6 +56,14 @@ void ui_event_d12(lv_event_t * e)
 
     if (event_code == LV_EVENT_CLICKED) {
         var_die_chosen = (int32_t)12.0f;
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_die_choice_toggle = (bool)(((((float)var_die_choice_toggle) == 0.0f) ? 1.0f : 0.0f));
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_dice = (int32_t)0.0f;
         bindings_apply();
     }
 }
@@ -58,6 +78,14 @@ void ui_event_d10(lv_event_t * e)
         var_die_chosen = (int32_t)10.0f;
         bindings_apply();
     }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_die_choice_toggle = (bool)(((((float)var_die_choice_toggle) == 0.0f) ? 1.0f : 0.0f));
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_dice = (int32_t)0.0f;
+        bindings_apply();
+    }
 }
 
 void ui_event_d4(lv_event_t * e)
@@ -68,6 +96,14 @@ void ui_event_d4(lv_event_t * e)
 
     if (event_code == LV_EVENT_CLICKED) {
         var_die_chosen = (int32_t)4.0f;
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_die_choice_toggle = (bool)(((((float)var_die_choice_toggle) == 0.0f) ? 1.0f : 0.0f));
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_dice = (int32_t)0.0f;
         bindings_apply();
     }
 }
@@ -82,6 +118,14 @@ void ui_event_d8(lv_event_t * e)
         var_die_chosen = (int32_t)8.0f;
         bindings_apply();
     }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_die_choice_toggle = (bool)(((((float)var_die_choice_toggle) == 0.0f) ? 1.0f : 0.0f));
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_dice = (int32_t)0.0f;
+        bindings_apply();
+    }
 }
 
 void ui_event_d6(lv_event_t * e)
@@ -94,6 +138,14 @@ void ui_event_d6(lv_event_t * e)
         var_die_chosen = (int32_t)6.0f;
         bindings_apply();
     }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_die_choice_toggle = (bool)(((((float)var_die_choice_toggle) == 0.0f) ? 1.0f : 0.0f));
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_dice = (int32_t)0.0f;
+        bindings_apply();
+    }
 }
 
 void ui_event_d20(lv_event_t * e)
@@ -104,6 +156,34 @@ void ui_event_d20(lv_event_t * e)
 
     if (event_code == LV_EVENT_CLICKED) {
         var_die_chosen = (int32_t)20.0f;
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_die_choice_toggle = (bool)(((((float)var_die_choice_toggle) == 0.0f) ? 1.0f : 0.0f));
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_dice = (int32_t)0.0f;
+        bindings_apply();
+    }
+}
+
+void ui_event_d_percent(lv_event_t * e)
+{
+    lv_event_code_t event_code = lv_event_get_code(e);
+    lv_obj_t * target = (lv_obj_t *)lv_event_get_target_obj(e);
+    (void)target;
+
+    if (event_code == LV_EVENT_CLICKED) {
+        var_die_chosen = (int32_t)100.0f;
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_die_choice_toggle = (bool)(((((float)var_die_choice_toggle) == 0.0f) ? 1.0f : 0.0f));
+        bindings_apply();
+    }
+    if (event_code == LV_EVENT_CLICKED) {
+        var_dice = (int32_t)0.0f;
         bindings_apply();
     }
 }
@@ -225,7 +305,7 @@ void ui_dice_screen_init(void)
     lv_obj_set_style_bg_color(ui_poly_lower_l, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_dice_numbers = lv_label_create(ui_dice);
-    lv_obj_set_width(ui_dice_numbers, 168);
+    lv_obj_set_width(ui_dice_numbers, 240);
     lv_obj_set_height(ui_dice_numbers, 144);
     lv_obj_set_align(ui_dice_numbers, LV_ALIGN_TOP_MID);
     lv_obj_set_pos(ui_dice_numbers, 0, 168);
@@ -247,111 +327,6 @@ void ui_dice_screen_init(void)
     lv_obj_set_style_text_font(ui_tap_me_label, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_tap_me_label, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_die_options = lv_obj_create(ui_dice);
-    lv_obj_set_width(ui_die_options, 200);
-    lv_obj_set_height(ui_die_options, 152);
-    lv_obj_set_x(ui_die_options, 128);
-    lv_obj_set_y(ui_die_options, 312);
-    lv_obj_remove_flag(ui_die_options, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_remove_flag(ui_die_options, LV_OBJ_FLAG_CLICKABLE);
-    static const int32_t ui_die_options_grid_cols[] = { LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
-    static const int32_t ui_die_options_grid_rows[] = { LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
-    lv_obj_set_grid_dsc_array(ui_die_options, ui_die_options_grid_cols, ui_die_options_grid_rows);
-    lv_obj_set_grid_align(ui_die_options, LV_GRID_ALIGN_CENTER, LV_GRID_ALIGN_CENTER);
-    lv_obj_set_style_bg_opa(ui_die_options, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_side(ui_die_options, LV_BORDER_SIDE_NONE, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_width(ui_die_options, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_d12 = lv_button_create(ui_die_options);
-    lv_obj_set_width(ui_d12, 56);
-    lv_obj_set_height(ui_d12, 40);
-    lv_obj_set_x(ui_d12, 144);
-    lv_obj_set_y(ui_d12, 328);
-    lv_obj_set_grid_cell(ui_d12, LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_START, 0, 1);
-    ui_d12_label = lv_label_create(ui_d12);
-    lv_label_set_text(ui_d12_label, "D12");
-    lv_obj_center(ui_d12_label);
-    lv_obj_remove_flag(ui_d12, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_text_color(ui_d12, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_d12, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_d12, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_color(ui_d12, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_d10 = lv_button_create(ui_die_options);
-    lv_obj_set_width(ui_d10, 56);
-    lv_obj_set_height(ui_d10, 40);
-    lv_obj_set_x(ui_d10, 152);
-    lv_obj_set_y(ui_d10, 344);
-    lv_obj_set_grid_cell(ui_d10, LV_GRID_ALIGN_START, 2, 1, LV_GRID_ALIGN_START, 0, 1);
-    ui_d10_label = lv_label_create(ui_d10);
-    lv_label_set_text(ui_d10_label, "D10");
-    lv_obj_center(ui_d10_label);
-    lv_obj_remove_flag(ui_d10, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_text_color(ui_d10, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_d10, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_d10, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_color(ui_d10, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_d4 = lv_button_create(ui_die_options);
-    lv_obj_set_width(ui_d4, 56);
-    lv_obj_set_height(ui_d4, 40);
-    lv_obj_set_x(ui_d4, 168);
-    lv_obj_set_y(ui_d4, 352);
-    lv_obj_set_grid_cell(ui_d4, LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_START, 2, 1);
-    ui_d4_label = lv_label_create(ui_d4);
-    lv_label_set_text(ui_d4_label, "D4");
-    lv_obj_center(ui_d4_label);
-    lv_obj_remove_flag(ui_d4, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_text_color(ui_d4, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_d4, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_d4, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_color(ui_d4, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_d8 = lv_button_create(ui_die_options);
-    lv_obj_set_width(ui_d8, 56);
-    lv_obj_set_height(ui_d8, 40);
-    lv_obj_set_x(ui_d8, 208);
-    lv_obj_set_y(ui_d8, 328);
-    lv_obj_set_grid_cell(ui_d8, LV_GRID_ALIGN_CENTER, 0, 2, LV_GRID_ALIGN_START, 1, 1);
-    ui_d8_label = lv_label_create(ui_d8);
-    lv_label_set_text(ui_d8_label, "D8");
-    lv_obj_center(ui_d8_label);
-    lv_obj_remove_flag(ui_d8, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_text_color(ui_d8, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_d8, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_d8, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_color(ui_d8, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_d6 = lv_button_create(ui_die_options);
-    lv_obj_set_width(ui_d6, 56);
-    lv_obj_set_height(ui_d6, 40);
-    lv_obj_set_x(ui_d6, 176);
-    lv_obj_set_y(ui_d6, 360);
-    lv_obj_set_grid_cell(ui_d6, LV_GRID_ALIGN_CENTER, 1, 2, LV_GRID_ALIGN_START, 1, 1);
-    ui_d6_label = lv_label_create(ui_d6);
-    lv_label_set_text(ui_d6_label, "D6");
-    lv_obj_center(ui_d6_label);
-    lv_obj_remove_flag(ui_d6, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_text_color(ui_d6, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_d6, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_d6, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_color(ui_d6, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_d20 = lv_button_create(ui_die_options);
-    lv_obj_set_width(ui_d20, 56);
-    lv_obj_set_height(ui_d20, 40);
-    lv_obj_set_x(ui_d20, 280);
-    lv_obj_set_y(ui_d20, 328);
-    lv_obj_set_grid_cell(ui_d20, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_START, 0, 1);
-    ui_d20_label = lv_label_create(ui_d20);
-    lv_label_set_text(ui_d20_label, "D20");
-    lv_obj_center(ui_d20_label);
-    lv_obj_remove_flag(ui_d20, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_text_color(ui_d20, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_d20, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_d20, &ui_font_my_ringbearer_medium_20, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_color(ui_d20, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
     ui_yell = lv_label_create(ui_dice);
     lv_obj_set_width(ui_yell, 466);
     lv_obj_set_height(ui_yell, 466);
@@ -362,12 +337,237 @@ void ui_dice_screen_init(void)
     lv_obj_set_style_text_font(ui_yell, &ui_font_my_ringbearer_medium_48, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_opa(ui_yell, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
+    ui_die_indicator_panel = lv_obj_create(ui_dice);
+    lv_obj_set_width(ui_die_indicator_panel, 80);
+    lv_obj_set_height(ui_die_indicator_panel, 40);
+    lv_obj_set_x(ui_die_indicator_panel, 192);
+    lv_obj_set_y(ui_die_indicator_panel, 160);
+    lv_obj_remove_flag(ui_die_indicator_panel, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(ui_die_indicator_panel, LV_OBJ_FLAG_CLICKABLE);
+    static const int32_t ui_die_indicator_panel_grid_cols[] = { LV_GRID_CONTENT, LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
+    static const int32_t ui_die_indicator_panel_grid_rows[] = { LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
+    lv_obj_set_grid_dsc_array(ui_die_indicator_panel, ui_die_indicator_panel_grid_cols, ui_die_indicator_panel_grid_rows);
+    lv_obj_set_grid_align(ui_die_indicator_panel, LV_GRID_ALIGN_SPACE_AROUND, LV_GRID_ALIGN_SPACE_EVENLY);
+    lv_obj_set_style_bg_color(ui_die_indicator_panel, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_left(ui_die_indicator_panel, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_right(ui_die_indicator_panel, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_row(ui_die_indicator_panel, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_column(ui_die_indicator_panel, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_bottom(ui_die_indicator_panel, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(ui_die_indicator_panel, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_die_indicator_panel, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_die_indicator_panel, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_d_label = lv_label_create(ui_die_indicator_panel);
+    lv_obj_set_width(ui_d_label, 24);
+    lv_obj_set_height(ui_d_label, 48);
+    lv_obj_set_x(ui_d_label, 235);
+    lv_obj_set_y(ui_d_label, 152);
+    lv_obj_set_grid_cell(ui_d_label, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_START, 0, 1);
+    lv_label_set_long_mode(ui_d_label, LV_LABEL_LONG_WRAP);
+    lv_label_set_text(ui_d_label, "D");
+    lv_obj_set_style_text_color(ui_d_label, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_d_label, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_d_label, LV_TEXT_ALIGN_LEFT, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(ui_d_label, 10, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_d_num = lv_label_create(ui_die_indicator_panel);
+    lv_obj_set_width(ui_d_num, 48);
+    lv_obj_set_height(ui_d_num, 40);
+    lv_obj_set_align(ui_d_num, LV_ALIGN_TOP_RIGHT);
+    lv_obj_set_pos(ui_d_num, 40, 0);
+    lv_obj_set_grid_cell(ui_d_num, LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_START, 0, 1);
+    lv_label_set_long_mode(ui_d_num, LV_LABEL_LONG_WRAP);
+    lv_label_set_text(ui_d_num, "?");
+    lv_obj_set_style_text_color(ui_d_num, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_d_num, &ui_font_my_ringbearer_medium_40, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_d_num, LV_TEXT_ALIGN_LEFT, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_Label1 = lv_label_create(ui_dice);
+    lv_obj_set_width(ui_Label1, 64);
+    lv_obj_set_height(ui_Label1, 40);
+    lv_obj_set_x(ui_Label1, 200);
+    lv_obj_set_y(ui_Label1, 152);
+    lv_label_set_long_mode(ui_Label1, LV_LABEL_LONG_WRAP);
+    lv_label_set_text(ui_Label1, "%");
+    lv_obj_set_style_text_color(ui_Label1, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_Label1, &ui_font_my_ringbearer_medium_40, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_Label1, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_choose_die_btn = lv_button_create(ui_dice);
+    lv_obj_set_width(ui_choose_die_btn, 136);
+    lv_obj_set_height(ui_choose_die_btn, 40);
+    lv_obj_set_x(ui_choose_die_btn, 168);
+    lv_obj_set_y(ui_choose_die_btn, 339);
+    ui_choose_die_btn_label = lv_label_create(ui_choose_die_btn);
+    lv_label_set_text(ui_choose_die_btn_label, "Choose die!");
+    lv_obj_center(ui_choose_die_btn_label);
+    lv_obj_remove_flag(ui_choose_die_btn, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_text_color(ui_choose_die_btn, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_choose_die_btn, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_choose_die_btn, &ui_font_my_ringbearer_medium_20, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_choose_die_btn, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_choose_die_btn, 2, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_die_choser_window = lv_win_create(ui_dice);
+    lv_obj_set_width(ui_die_choser_window, 272);
+    lv_obj_set_height(ui_die_choser_window, 264);
+    lv_obj_set_x(ui_die_choser_window, 96);
+    lv_obj_set_y(ui_die_choser_window, 64);
+    lv_win_add_title(ui_die_choser_window, "Choose a Die!");
+    lv_obj_set_height(lv_win_get_header(ui_die_choser_window), 30);
+    lv_obj_remove_flag(ui_die_choser_window, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(ui_die_choser_window, LV_OBJ_FLAG_SCROLLABLE);
+    static const int32_t ui_die_choser_window_grid_cols[] = { LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
+    static const int32_t ui_die_choser_window_grid_rows[] = { LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
+    lv_obj_set_grid_dsc_array(ui_die_choser_window, ui_die_choser_window_grid_cols, ui_die_choser_window_grid_rows);
+    lv_obj_set_grid_align(ui_die_choser_window, LV_GRID_ALIGN_CENTER, LV_GRID_ALIGN_START);
+    lv_obj_set_style_outline_color(ui_die_choser_window, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_outline_width(ui_die_choser_window, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_radius(ui_die_choser_window, 4, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_opa(ui_die_choser_window, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(lv_win_get_header(ui_die_choser_window), lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(lv_win_get_header(ui_die_choser_window), lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(lv_win_get_content(ui_die_choser_window), lv_color_hex(0x7E557E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(lv_win_get_content(ui_die_choser_window), 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_bottom(lv_win_get_content(ui_die_choser_window), 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_left(lv_win_get_content(ui_die_choser_window), 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_right(lv_win_get_content(ui_die_choser_window), 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_row(lv_win_get_content(ui_die_choser_window), 10, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_column(lv_win_get_content(ui_die_choser_window), 10, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_dieoptions = lv_obj_create(lv_win_get_content(ui_die_choser_window));
+    lv_obj_set_width(ui_dieoptions, 272);
+    lv_obj_set_height(ui_dieoptions, 224);
+    lv_obj_set_x(ui_dieoptions, -8);
+    lv_obj_set_y(ui_dieoptions, -88);
+    lv_obj_set_grid_cell(ui_dieoptions, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_START, 0, 1);
+    lv_obj_remove_flag(ui_dieoptions, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(ui_dieoptions, LV_OBJ_FLAG_CLICKABLE);
+    static const int32_t ui_dieoptions_grid_cols[] = { LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
+    static const int32_t ui_dieoptions_grid_rows[] = { LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
+    lv_obj_set_grid_dsc_array(ui_dieoptions, ui_dieoptions_grid_cols, ui_dieoptions_grid_rows);
+    lv_obj_set_grid_align(ui_dieoptions, LV_GRID_ALIGN_SPACE_EVENLY, LV_GRID_ALIGN_SPACE_BETWEEN);
+    lv_obj_set_style_bg_opa(ui_dieoptions, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_side(ui_dieoptions, LV_BORDER_SIDE_NONE, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_column(ui_dieoptions, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_row(ui_dieoptions, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(ui_dieoptions, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_bottom(ui_dieoptions, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_d12 = lv_button_create(ui_dieoptions);
+    lv_obj_set_width(ui_d12, 56);
+    lv_obj_set_height(ui_d12, 48);
+    lv_obj_set_x(ui_d12, 184);
+    lv_obj_set_y(ui_d12, 328);
+    lv_obj_set_grid_cell(ui_d12, LV_GRID_ALIGN_CENTER, 0, 2, LV_GRID_ALIGN_START, 2, 1);
+    ui_d12_label = lv_label_create(ui_d12);
+    lv_label_set_text(ui_d12_label, "D12");
+    lv_obj_center(ui_d12_label);
+    lv_obj_remove_flag(ui_d12, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_text_color(ui_d12, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_d12, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_d12, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_d12, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_d10 = lv_button_create(ui_dieoptions);
+    lv_obj_set_width(ui_d10, 64);
+    lv_obj_set_height(ui_d10, 48);
+    lv_obj_set_x(ui_d10, 152);
+    lv_obj_set_y(ui_d10, 344);
+    lv_obj_set_grid_cell(ui_d10, LV_GRID_ALIGN_CENTER, 1, 2, LV_GRID_ALIGN_START, 2, 1);
+    ui_d10_label = lv_label_create(ui_d10);
+    lv_label_set_text(ui_d10_label, "D10");
+    lv_obj_center(ui_d10_label);
+    lv_obj_remove_flag(ui_d10, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_text_color(ui_d10, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_d10, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_d10, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_d10, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_d4 = lv_button_create(ui_dieoptions);
+    lv_obj_set_width(ui_d4, 60);
+    lv_obj_set_height(ui_d4, 48);
+    lv_obj_set_x(ui_d4, 168);
+    lv_obj_set_y(ui_d4, 352);
+    lv_obj_set_grid_cell(ui_d4, LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 3, 1);
+    ui_d4_label = lv_label_create(ui_d4);
+    lv_label_set_text(ui_d4_label, "D4");
+    lv_obj_center(ui_d4_label);
+    lv_obj_remove_flag(ui_d4, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_text_color(ui_d4, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_d4, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_d4, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_d4, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_d8 = lv_button_create(ui_dieoptions);
+    lv_obj_set_width(ui_d8, 60);
+    lv_obj_set_height(ui_d8, 48);
+    lv_obj_set_x(ui_d8, 208);
+    lv_obj_set_y(ui_d8, 328);
+    lv_obj_set_grid_cell(ui_d8, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 3, 1);
+    ui_d8_label = lv_label_create(ui_d8);
+    lv_label_set_text(ui_d8_label, "D8");
+    lv_obj_center(ui_d8_label);
+    lv_obj_remove_flag(ui_d8, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_text_color(ui_d8, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_d8, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_d8, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_d8, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_d6 = lv_button_create(ui_dieoptions);
+    lv_obj_set_width(ui_d6, 60);
+    lv_obj_set_height(ui_d6, 48);
+    lv_obj_set_x(ui_d6, 176);
+    lv_obj_set_y(ui_d6, 360);
+    lv_obj_set_grid_cell(ui_d6, LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_START, 3, 1);
+    ui_d6_label = lv_label_create(ui_d6);
+    lv_label_set_text(ui_d6_label, "D6");
+    lv_obj_center(ui_d6_label);
+    lv_obj_remove_flag(ui_d6, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_text_color(ui_d6, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_d6, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_d6, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_d6, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_d20 = lv_button_create(ui_dieoptions);
+    lv_obj_set_width(ui_d20, 72);
+    lv_obj_set_height(ui_d20, 48);
+    lv_obj_set_x(ui_d20, 280);
+    lv_obj_set_y(ui_d20, 320);
+    lv_obj_set_grid_cell(ui_d20, LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_START, 1, 1);
+    ui_d20_label = lv_label_create(ui_d20);
+    lv_label_set_text(ui_d20_label, "D20");
+    lv_obj_center(ui_d20_label);
+    lv_obj_remove_flag(ui_d20, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_text_color(ui_d20, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_d20, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_d20, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_d20, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_d_percent = lv_button_create(ui_dieoptions);
+    lv_obj_set_width(ui_d_percent, 32);
+    lv_obj_set_height(ui_d_percent, 48);
+    lv_obj_set_x(ui_d_percent, 288);
+    lv_obj_set_y(ui_d_percent, 336);
+    lv_obj_set_grid_cell(ui_d_percent, LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 0, 1);
+    ui_d_percent_label = lv_label_create(ui_d_percent);
+    lv_label_set_text(ui_d_percent_label, "%");
+    lv_obj_center(ui_d_percent_label);
+    lv_obj_remove_flag(ui_d_percent, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_text_color(ui_d_percent, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_d_percent, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_d_percent, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_d_percent, lv_color_hex(0x22C55E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
     lv_obj_add_event_cb(ui_dice, ui_event_dice, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_center_triangle, ui_event_center_triangle, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_choose_die_btn, ui_event_choose_die_btn, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_d12, ui_event_d12, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_d10, ui_event_d10, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_d4, ui_event_d4, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_d8, ui_event_d8, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_d6, ui_event_d6, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_d20, ui_event_d20, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_d_percent, ui_event_d_percent, LV_EVENT_ALL, NULL);
 }
