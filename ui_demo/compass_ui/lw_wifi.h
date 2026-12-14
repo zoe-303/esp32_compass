@@ -5,6 +5,7 @@
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -66,6 +67,20 @@ const char * wifi_ap_join(void);         // what a phone scans to join the board
 int          wifi_ap_clients(void);      // phones on the board's network
 void         wifi_setup_open(void);      // offer the page now, whatever the network is doing
 void         wifi_setup_close(void);     // and stop
+
+// ---- the setup page's own look (Pro) ----
+// For every page the board serves a phone on its own network. Set in
+// lw_portalbrand.cpp (portal_brand_configure, yours): that wins over the designer.
+typedef struct {
+    char title[64];                 // the heading
+    char bg[16], ink[16], accent[16];   // "#rrggbb"; "" leaves the page's own
+    char css_file[64];              // on the flash filesystem, linked as /brand.css; "" none
+    const uint8_t * logo;           // the logo as a file, sent as /logo; NULL none
+    size_t logo_len;
+    const char * logo_type;         // "image/png", "image/jpeg" ...
+    uint16_t logo_height;           // px
+} portal_brand_t;
+void portal_brand_configure(portal_brand_t * b);   // yours
 
 #ifdef __cplusplus
 }

@@ -10,6 +10,7 @@ extern "C" {
 #include "lvgl.h"
 
 // ---- fonts from the LCD Wizard library (src/ui/fonts/) ----
+LV_FONT_DECLARE(ui_font_my_ringbearer_medium_120);
 LV_FONT_DECLARE(ui_font_my_ringbearer_medium_14);
 LV_FONT_DECLARE(ui_font_my_ringbearer_medium_18);
 LV_FONT_DECLARE(ui_font_my_ringbearer_medium_20);
@@ -18,8 +19,10 @@ LV_FONT_DECLARE(ui_font_my_ringbearer_medium_24);
 LV_FONT_DECLARE(ui_font_my_ringbearer_medium_26);
 LV_FONT_DECLARE(ui_font_my_ringbearer_medium_28);
 LV_FONT_DECLARE(ui_font_my_ringbearer_medium_32);
+LV_FONT_DECLARE(ui_font_my_ringbearer_medium_36);
 LV_FONT_DECLARE(ui_font_my_ringbearer_medium_40);
 LV_FONT_DECLARE(ui_font_my_ringbearer_medium_48);
+LV_FONT_DECLARE(ui_font_my_ringbearer_medium_56);
 
 // ---- icons from the LCD Wizard icon library (src/ui/fonts/) ----
 // Show one on a label whose font is a ui_font_icons_<size> that has it:
@@ -39,17 +42,18 @@ LV_FONT_DECLARE(ui_font_icons_160);
 #define UI_ICON_PAUSE               "\xEE\x80\x84"   /* Pause */
 #define UI_ICON_RADIO               "\xEE\x80\x85"   /* Radio */
 #define UI_ICON_SETTINGS            "\xEE\x80\x86"   /* Settings */
-#define UI_ICON_WEATHER_CLEAR_DAY   "\xEE\x80\x87"   /* Weather clear day */
-#define UI_ICON_WEATHER_CLEAR_NIGHT "\xEE\x80\x88"   /* Weather clear night */
-#define UI_ICON_WEATHER_MIST        "\xEE\x80\x89"   /* Weather mist */
-#define UI_ICON_WEATHER_OVERCAST    "\xEE\x80\x8A"   /* Weather overcast */
-#define UI_ICON_WEATHER_PARTLY_DAY  "\xEE\x80\x8B"   /* Weather partly day */
-#define UI_ICON_WEATHER_PARTLY_NIGHT "\xEE\x80\x8C"   /* Weather partly night */
-#define UI_ICON_WEATHER_RAIN        "\xEE\x80\x8D"   /* Weather rain */
-#define UI_ICON_WEATHER_SHOWER      "\xEE\x80\x8E"   /* Weather shower */
-#define UI_ICON_WEATHER_SNOW        "\xEE\x80\x8F"   /* Weather snow */
-#define UI_ICON_WEATHER_THUNDER     "\xEE\x80\x90"   /* Weather thunder */
-#define UI_ICON_WIFI                "\xEE\x80\x91"   /* Wifi */
+#define UI_ICON_WARNING_HEX         "\xEE\x80\x87"   /* Warning hex */
+#define UI_ICON_WEATHER_CLEAR_DAY   "\xEE\x80\x88"   /* Weather clear day */
+#define UI_ICON_WEATHER_CLEAR_NIGHT "\xEE\x80\x89"   /* Weather clear night */
+#define UI_ICON_WEATHER_MIST        "\xEE\x80\x8A"   /* Weather mist */
+#define UI_ICON_WEATHER_OVERCAST    "\xEE\x80\x8B"   /* Weather overcast */
+#define UI_ICON_WEATHER_PARTLY_DAY  "\xEE\x80\x8C"   /* Weather partly day */
+#define UI_ICON_WEATHER_PARTLY_NIGHT "\xEE\x80\x8D"   /* Weather partly night */
+#define UI_ICON_WEATHER_RAIN        "\xEE\x80\x8E"   /* Weather rain */
+#define UI_ICON_WEATHER_SHOWER      "\xEE\x80\x8F"   /* Weather shower */
+#define UI_ICON_WEATHER_SNOW        "\xEE\x80\x90"   /* Weather snow */
+#define UI_ICON_WEATHER_THUNDER     "\xEE\x80\x91"   /* Weather thunder */
+#define UI_ICON_WIFI                "\xEE\x80\x92"   /* Wifi */
 
 #define _UI_MODIFY_FLAG_ADD    0
 #define _UI_MODIFY_FLAG_REMOVE 1

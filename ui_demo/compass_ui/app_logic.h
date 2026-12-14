@@ -45,6 +45,13 @@ extern char var_description[48];
 extern char var_place[48];
 extern int32_t var_humidity2;
 extern float var_wind2;
+extern int32_t var_sleep_counter;
+extern int32_t var_roller_value;
+extern int32_t var_timer_value;
+extern float var_accel_x;   // g
+extern float var_accel_y;   // g
+extern float var_accel_z;   // g
+extern int32_t var_dice;
 
 const char * var_WifiJoinCode_get(void);
 void var_WifiJoinCode_set(const char * value);
@@ -116,6 +123,20 @@ int32_t var_humidity2_get(void);
 void var_humidity2_set(int32_t value);
 float var_wind2_get(void);
 void var_wind2_set(float value);
+int32_t var_sleep_counter_get(void);
+void var_sleep_counter_set(int32_t value);
+int32_t var_roller_value_get(void);
+void var_roller_value_set(int32_t value);
+int32_t var_timer_value_get(void);
+void var_timer_value_set(int32_t value);
+float var_accel_x_get(void);
+void var_accel_x_set(float value);
+float var_accel_y_get(void);
+void var_accel_y_set(float value);
+float var_accel_z_get(void);
+void var_accel_z_set(float value);
+int32_t var_dice_get(void);
+void var_dice_set(int32_t value);
 
 void app_init(void);          // call after ui_init()
 void app_poll(void);          // call from loop()

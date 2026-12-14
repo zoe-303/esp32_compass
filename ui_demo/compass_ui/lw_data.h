@@ -14,13 +14,13 @@
 extern "C" {
 #endif
 
-// Stations: 4 items to start with, room for 12.
+// Stations: 5 items to start with, room for 13.
 typedef struct {
     const char * Name;
     const char * URL;
     const char * Genre;
 } var_Stations_t;
-enum { var_Stations_cap = 12 };
+enum { var_Stations_cap = 13 };
 extern var_Stations_t var_Stations[var_Stations_cap];
 extern volatile int var_Stations_count;
 // Adds one, e.g. var_Stations_add({ "...", "...", "..." }) from C++.
@@ -28,51 +28,6 @@ extern volatile int var_Stations_count;
 int  var_Stations_add(var_Stations_t value);
 // Removes item i; the ones after it move down one. False if there is no item i.
 bool var_Stations_remove(int i);
-
-// Stations2: 0 items to start with, room for 8.
-typedef struct {
-    const char * Name;
-    const char * URL;
-    const char * Genre;
-} var_Stations2_t;
-enum { var_Stations2_cap = 8 };
-extern var_Stations2_t var_Stations2[var_Stations2_cap];
-extern volatile int var_Stations2_count;
-// Adds one, e.g. var_Stations2_add({ "...", "...", "..." }) from C++.
-// Returns its index, or -1 when the list is full.
-int  var_Stations2_add(var_Stations2_t value);
-// Removes item i; the ones after it move down one. False if there is no item i.
-bool var_Stations2_remove(int i);
-
-// Stations3: 1 item to start with, room for 9.
-typedef struct {
-    const char * Name;
-    const char * URL;
-    const char * Genre;
-} var_Stations3_t;
-enum { var_Stations3_cap = 9 };
-extern var_Stations3_t var_Stations3[var_Stations3_cap];
-extern volatile int var_Stations3_count;
-// Adds one, e.g. var_Stations3_add({ "...", "...", "..." }) from C++.
-// Returns its index, or -1 when the list is full.
-int  var_Stations3_add(var_Stations3_t value);
-// Removes item i; the ones after it move down one. False if there is no item i.
-bool var_Stations3_remove(int i);
-
-// Stations4: 1 item to start with, room for 9.
-typedef struct {
-    const char * Name;
-    const char * URL;
-    const char * Genre;
-} var_Stations4_t;
-enum { var_Stations4_cap = 9 };
-extern var_Stations4_t var_Stations4[var_Stations4_cap];
-extern volatile int var_Stations4_count;
-// Adds one, e.g. var_Stations4_add({ "...", "...", "..." }) from C++.
-// Returns its index, or -1 when the list is full.
-int  var_Stations4_add(var_Stations4_t value);
-// Removes item i; the ones after it move down one. False if there is no item i.
-bool var_Stations4_remove(int i);
 
 #ifdef __cplusplus
 }

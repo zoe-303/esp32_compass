@@ -157,6 +157,232 @@ void ui_clock_attach(lv_obj_t * label, uint8_t zone, const char * pattern, const
     clock_face_show(label);
 }
 
+// -------------------------------------------------------------------- timer --
+
+uint32_t ui_timer_event_code(void)
+{
+    static uint32_t code = 0;
+    if (!code) code = lv_event_register_id();
+    return code;
+}
+
+// What a timer has counted, kept with its label, and the LVGL timer that
+// looks at it.
+typedef struct {
+    const ui_timer_cfg_t * cfg;
+    lv_timer_t * tick;
+    uint32_t acc;       // ms counted before the present run
+    uint32_t since;     // lv_tick_get() when the present run began
+    int32_t  shown;     // what the label says, in the unit it shows; -1 before the first
+    bool     running;
+    bool     was;       // what on() last said
+    bool     done;      // a countdown that has reached nothing
+    uint32_t fixed;     // a countdown's own length: duration_ms, or what ui_timer_set_ms() said
+    uint32_t period;    // and its length this run
+} timer_face_t;
+
+static timer_face_t * timer_of(lv_obj_t * label)
+{
+    return label ? (timer_face_t *)lv_obj_get_user_data(label) : NULL;
+}
+
+uint32_t ui_timer_secs(float seconds)
+{
+    if (!(seconds >= 1.0f)) return 0;
+    if (seconds > 359999.0f) seconds = 359999.0f;     // 99:59:59
+    return (uint32_t)seconds * 1000u;
+}
+
+// A countdown takes its length when it starts from the beginning, never part
+// way through: from period() when that says one, else its own.
+static void timer_take(timer_face_t * t)
+{
+    uint32_t ms = t->cfg->period ? t->cfg->period() : 0;
+    t->period = ms ? ms : t->fixed;
+}
+
+static uint32_t timer_counted(const timer_face_t * t)
+{
+    uint32_t ms = t->acc + (t->running ? lv_tick_elaps(t->since) : 0);
+    if ((t->cfg->flags & UI_TIMER_DOWN) && ms > t->period) ms = t->period;
+    return ms;
+}
+
+static void timer_go(timer_face_t * t)
+{
+    if (t->running || t->done) return;
+    if (!t->acc) timer_take(t);
+    t->running = true;
+    t->since = lv_tick_get();
+}
+
+static void timer_hold(timer_face_t * t)
+{
+    if (!t->running) return;
+    t->acc = timer_counted(t);
+    t->running = false;
+}
+
+static void timer_zero(timer_face_t * t)
+{
+    t->acc = 0;
+    t->since = lv_tick_get();
+    t->done = false;
+    timer_take(t);
+}
+
+static void timer_face_show(lv_obj_t * label, timer_face_t * t)
+{
+    bool down = (t->cfg->flags & UI_TIMER_DOWN) != 0;
+    bool tenths = t->cfg->format == UI_TIMER_FMT_TENTHS;
+    uint32_t unit = tenths ? 100 : 1000;
+    uint32_t ms = timer_counted(t);
+    uint32_t left = down ? t->period - ms : ms;
+    // A stopwatch shows the second it is in; a countdown the one it has not
+    // finished, so it says nothing is left only when nothing is.
+    int32_t n = (int32_t)(down ? (left + unit - 1) / unit : left / unit);
+    // Looked at many times a second and written when it reads differently:
+    // setting a label's text redraws it.
+    if (n == t->shown) return;
+    t->shown = n;
+    unsigned long s = (unsigned long)(tenths ? n / 10 : n);
+    char text[24];
+    switch (t->cfg->format) {
+    case UI_TIMER_FMT_S:
+        snprintf(text, sizeof text, "%lu", s);
+        break;
+    case UI_TIMER_FMT_TENTHS:
+        snprintf(text, sizeof text, "%lu.%d", s, (int)(n % 10));
+        break;
+    case UI_TIMER_FMT_HMMSS:
+        snprintf(text, sizeof text, "%lu:%02lu:%02lu", s / 3600, (s / 60) % 60, s % 60);
+        break;
+    case UI_TIMER_FMT_AUTO:
+        if (s >= 3600) snprintf(text, sizeof text, "%lu:%02lu:%02lu", s / 3600, (s / 60) % 60, s % 60);
+        else snprintf(text, sizeof text, "%02lu:%02lu", s / 60, s % 60);
+        break;
+    default:
+        snprintf(text, sizeof text, "%02lu:%02lu", s / 60, s % 60);
+        break;
+    }
+    lv_label_set_text(label, text);
+}
+
+static void timer_face_tick(lv_timer_t * tm)
+{
+    lv_obj_t * label = (lv_obj_t *)lv_timer_get_user_data(tm);
+    timer_face_t * t = timer_of(label);
+    if (!t) return;
+    if (t->cfg->on) {
+        bool on = t->cfg->on();
+        if (on && !t->was && (t->cfg->flags & UI_TIMER_RESTART)) { timer_zero(t); t->shown = -1; }
+        t->was = on;
+        if (on && !(t->cfg->held && t->cfg->held())) timer_go(t);
+        else timer_hold(t);
+    }
+    bool finished = (t->cfg->flags & UI_TIMER_DOWN) && t->running && timer_counted(t) >= t->period;
+    if (finished) {
+        timer_hold(t);
+        t->done = true;
+    }
+    timer_face_show(label, t);
+    // Last, and after the label says so: whatever listens may delete it.
+    if (finished) lv_obj_send_event(label, UI_TIMER_EVENT_DONE, NULL);
+}
+
+static void timer_face_gone(lv_event_t * e)
+{
+    lv_obj_t * label = (lv_obj_t *)lv_event_get_target_obj(e);
+    timer_face_t * t = timer_of(label);
+    if (!t) return;
+    lv_timer_delete(t->tick);
+    lv_free(t);
+    lv_obj_set_user_data(label, NULL);
+}
+
+void ui_timer_attach(lv_obj_t * label, const ui_timer_cfg_t * cfg)
+{
+    timer_face_t * t = (timer_face_t *)lv_malloc(sizeof(timer_face_t));
+    if (!t) return;
+    memset(t, 0, sizeof(*t));
+    t->cfg = cfg;
+    t->shown = -1;
+    t->since = lv_tick_get();
+    t->fixed = cfg->duration_ms;
+    timer_take(t);
+    lv_obj_set_user_data(label, t);
+    // Tenths have to be looked at more often than they change.
+    t->tick = lv_timer_create(timer_face_tick, cfg->format == UI_TIMER_FMT_TENTHS ? 50 : 100, label);
+    lv_obj_add_event_cb(label, timer_face_gone, LV_EVENT_DELETE, NULL);
+    if (!cfg->on && (cfg->flags & UI_TIMER_AUTO)) timer_go(t);
+    timer_face_show(label, t);
+}
+
+void ui_timer_start(lv_obj_t * label)
+{
+    timer_face_t * t = timer_of(label);
+    if (t && !t->cfg->on) timer_go(t);
+}
+
+void ui_timer_stop(lv_obj_t * label)
+{
+    timer_face_t * t = timer_of(label);
+    if (t && !t->cfg->on) timer_hold(t);
+}
+
+void ui_timer_toggle(lv_obj_t * label)
+{
+    timer_face_t * t = timer_of(label);
+    if (!t || t->cfg->on) return;
+    if (t->running) timer_hold(t); else timer_go(t);
+}
+
+void ui_timer_reset(lv_obj_t * label)
+{
+    timer_face_t * t = timer_of(label);
+    if (!t) return;
+    timer_zero(t);
+    timer_face_show(label, t);
+}
+
+void ui_timer_restart(lv_obj_t * label)
+{
+    timer_face_t * t = timer_of(label);
+    if (!t) return;
+    timer_zero(t);
+    if (!t->cfg->on) timer_go(t);
+    timer_face_show(label, t);
+}
+
+bool ui_timer_running(lv_obj_t * label)
+{
+    timer_face_t * t = timer_of(label);
+    return t ? t->running : false;
+}
+
+uint32_t ui_timer_ms(lv_obj_t * label)
+{
+    timer_face_t * t = timer_of(label);
+    return t ? timer_counted(t) : 0;
+}
+
+void ui_timer_set_ms(lv_obj_t * label, uint32_t ms)
+{
+    timer_face_t * t = timer_of(label);
+    if (!t) return;
+    if (ms < 1) ms = 1;
+    t->fixed = ms;
+    t->period = ms;     // counted past it and running, and the next tick finishes it
+    t->shown = -1;
+    timer_face_show(label, t);
+}
+
+uint32_t ui_timer_period_ms(lv_obj_t * label)
+{
+    timer_face_t * t = timer_of(label);
+    return t ? t->period : 0;
+}
+
 // ------------------------------------------------------------- weather card --
 
 typedef struct {

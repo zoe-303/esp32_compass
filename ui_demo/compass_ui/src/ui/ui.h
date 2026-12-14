@@ -5,6 +5,7 @@
 #define UI_H
 
 #include "../../app_logic.h"
+#include "../../lw_math.h"
 #include "../../hardware.h"
 #include "../../lw_config.h"
 #include "../../lw_audio.h"
@@ -21,6 +22,8 @@ extern "C" {
 
 #include "ui_helpers.h"
 #include "ui_events.h"
+#include "ui_backlight.h"
+#include "ui_imgmem.h"
 #include "lw_radio.h"
 #include "lw_parts.h"
 
@@ -45,24 +48,29 @@ extern lv_obj_t * ui_menu;
 extern lv_obj_t * ui_Tileview1;
 extern lv_obj_t * ui_tile1_panel;
 extern lv_obj_t * ui_title1;
-extern lv_obj_t * ui_icon_1_panel;
+extern lv_obj_t * ui_icon1panel;
 extern lv_obj_t * ui_Icon1_2;
 extern lv_obj_t * ui_Label1_2;
 extern lv_obj_t * ui_tile2_panel;
 extern lv_obj_t * ui_title2;
-extern lv_obj_t * ui_icon_2_panel;
+extern lv_obj_t * ui_icon2panel;
 extern lv_obj_t * ui_Icon2_2;
 extern lv_obj_t * ui_Label2_2;
 extern lv_obj_t * ui_tile3_panel;
 extern lv_obj_t * ui_title3;
-extern lv_obj_t * ui_icon_3_panel;
+extern lv_obj_t * ui_icon3panel;
 extern lv_obj_t * ui_RadioIcon1;
 extern lv_obj_t * ui_Label3_2;
 extern lv_obj_t * ui_title4_panel;
 extern lv_obj_t * ui_title4;
-extern lv_obj_t * ui_icon_4_panel;
+extern lv_obj_t * ui_icon4panel;
 extern lv_obj_t * ui_Icon4_2;
 extern lv_obj_t * ui_Label4_2;
+extern lv_obj_t * ui_title5_panel;
+extern lv_obj_t * ui_title6;
+extern lv_obj_t * ui_icon4panel1;
+extern lv_obj_t * ui_Icon3_2;
+extern lv_obj_t * ui_Label6;
 void ui_menu_screen_init(void);
 
 // ---- compass ----
@@ -98,32 +106,60 @@ void ui_time_in_to_screen_init(void);
 extern lv_obj_t * ui_radio;
 extern lv_obj_t * ui_Arc1;
 extern lv_obj_t * ui_InternetRadio1;
-extern lv_obj_t * ui_RadioIcon1_2;
+extern lv_obj_t * ui_RadioIcon1_3;
 extern lv_obj_t * ui_play;
+extern lv_obj_t * ui_Timer1;
+extern lv_obj_t * ui_Roller1;
 void ui_radio_screen_init(void);
 
 // ---- settings ----
 extern lv_obj_t * ui_settings;
 extern lv_obj_t * ui_List1;
+extern lv_obj_t * ui_BatteryIcon1;
 extern lv_obj_t * ui_settings_title;
 extern lv_obj_t * ui_wifi_icon;
 extern lv_obj_t * ui_wifi_text;
 extern lv_obj_t * ui_display_icon;
 extern lv_obj_t * ui_display;
-extern lv_obj_t * ui_BatteryIcon1;
 void ui_settings_screen_init(void);
+
+// ---- screen_settings ----
+extern lv_obj_t * ui_screen_settings;
+extern lv_obj_t * ui_Slider1_2;
+extern lv_obj_t * ui_Label1_4;
+void ui_screen_settings_screen_init(void);
+
+// ---- dice ----
+extern lv_obj_t * ui_dice;
+extern lv_obj_t * ui_center_triangle;
+extern lv_obj_t * ui_Shape4;
+extern lv_obj_t * ui_Shape8;
+extern lv_obj_t * ui_Shape10;
+extern lv_obj_t * ui_Shape9;
+extern lv_obj_t * ui_Shape6;
+extern lv_obj_t * ui_Shape7;
+extern lv_obj_t * ui_Shape3;
+extern lv_obj_t * ui_Shape5;
+extern lv_obj_t * ui_Shape2;
+extern lv_obj_t * ui_numbers;
+extern lv_obj_t * ui_Label1_5;
+extern lv_obj_t * ui_whoa;
+void ui_dice_screen_init(void);
+
+// ---- Screen11 ----
+extern lv_obj_t * ui_Screen11;
+extern lv_obj_t * ui_Label1_6;
+void ui_Screen11_screen_init(void);
 
 // Set by app_logic: called with each screen built after start, once it exists.
 extern void (*_ui_screen_built)(lv_obj_t * screen);
 
 void ui_event_welcome(lv_event_t * e);
-void ui_event_icon_1_panel(lv_event_t * e);
-void ui_event_icon_2_panel(lv_event_t * e);
-void ui_event_Icon2_2(lv_event_t * e);
-void ui_event_icon_3_panel(lv_event_t * e);
-void ui_event_RadioIcon1(lv_event_t * e);
-void ui_event_icon_4_panel(lv_event_t * e);
-void ui_event_Icon4_2(lv_event_t * e);
+void ui_event_icon1panel(lv_event_t * e);
+void ui_event_icon2panel(lv_event_t * e);
+void ui_event_icon3panel(lv_event_t * e);
+void ui_event_icon4panel(lv_event_t * e);
+void ui_event_icon4panel1(lv_event_t * e);
 void ui_event_compass(lv_event_t * e);
 void ui_event_wifi_connect(lv_event_t * e);
 void ui_event_time_in_to(lv_event_t * e);
@@ -131,10 +167,18 @@ void ui_event_bg_weather_c(lv_event_t * e);
 void ui_event_radio(lv_event_t * e);
 void ui_event_Arc1(lv_event_t * e);
 void ui_event_play(lv_event_t * e);
+void ui_event_Timer1(lv_event_t * e);
+void ui_event_Roller1(lv_event_t * e);
 void ui_event_settings(lv_event_t * e);
 void ui_event_List1(lv_event_t * e);
 void ui_event_wifi_icon(lv_event_t * e);
 void ui_event_wifi_text(lv_event_t * e);
+void ui_event_display_icon(lv_event_t * e);
+void ui_event_display(lv_event_t * e);
+void ui_event_Slider1_2(lv_event_t * e);
+void ui_event_dice(lv_event_t * e);
+void ui_event_center_triangle(lv_event_t * e);
+void ui_event_Screen11(lv_event_t * e);
 
 void ui_init(void);
 

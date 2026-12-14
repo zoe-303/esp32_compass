@@ -84,6 +84,20 @@ int32_t var_humidity2 = 0;
 static int32_t var_humidity2_prev = 0;
 float var_wind2 = 0.0f;
 static float var_wind2_prev = 0.0f;
+int32_t var_sleep_counter = 0;
+static int32_t var_sleep_counter_prev = 0;
+int32_t var_roller_value = 0;
+static int32_t var_roller_value_prev = 0;
+int32_t var_timer_value = 0;
+static int32_t var_timer_value_prev = 0;
+float var_accel_x = 0.0f;
+static float var_accel_x_prev = 0.0f;
+float var_accel_y = 0.0f;
+static float var_accel_y_prev = 0.0f;
+float var_accel_z = 0.0f;
+static float var_accel_z_prev = 0.0f;
+int32_t var_dice = 0;
+static int32_t var_dice_prev = 0;
 
 const char * var_WifiJoinCode_get(void) { return var_WifiJoinCode; }
 void var_WifiJoinCode_set(const char * value) { snprintf(var_WifiJoinCode, sizeof(var_WifiJoinCode), "%s", value ? value : ""); }
@@ -155,6 +169,20 @@ int32_t var_humidity2_get(void) { return var_humidity2; }
 void var_humidity2_set(int32_t value) { var_humidity2 = value; }
 float var_wind2_get(void) { return var_wind2; }
 void var_wind2_set(float value) { var_wind2 = value; }
+int32_t var_sleep_counter_get(void) { return var_sleep_counter; }
+void var_sleep_counter_set(int32_t value) { var_sleep_counter = value; }
+int32_t var_roller_value_get(void) { return var_roller_value; }
+void var_roller_value_set(int32_t value) { var_roller_value = value; }
+int32_t var_timer_value_get(void) { return var_timer_value; }
+void var_timer_value_set(int32_t value) { var_timer_value = value; }
+float var_accel_x_get(void) { return var_accel_x; }
+void var_accel_x_set(float value) { var_accel_x = value; }
+float var_accel_y_get(void) { return var_accel_y; }
+void var_accel_y_set(float value) { var_accel_y = value; }
+float var_accel_z_get(void) { return var_accel_z; }
+void var_accel_z_set(float value) { var_accel_z = value; }
+int32_t var_dice_get(void) { return var_dice; }
+void var_dice_set(int32_t value) { var_dice = value; }
 
 // ---- screen off when idle (Hardware > Display) ----
 // The light goes out after a time with nothing happening - no touch, no turn
@@ -336,6 +364,13 @@ void vars_update(bool force)
     snprintf(var_place_prev, sizeof(var_place_prev), "%s", var_place);
     var_humidity2_prev = var_humidity2;
     var_wind2_prev = var_wind2;
+    var_sleep_counter_prev = var_sleep_counter;
+    var_roller_value_prev = var_roller_value;
+    var_timer_value_prev = var_timer_value;
+    var_accel_x_prev = var_accel_x;
+    var_accel_y_prev = var_accel_y;
+    var_accel_z_prev = var_accel_z;
+    var_dice_prev = var_dice;
 
     snprintf(var_WifiJoinCode, sizeof(var_WifiJoinCode), "%s", wifi_ap_join());
     snprintf(var_WifiSetupSays, sizeof(var_WifiSetupSays), "%s", wifi_setup_status());
@@ -351,6 +386,10 @@ void vars_update(bool force)
     snprintf(var_place, sizeof(var_place), "%s", web_weather_place());
     var_humidity2 = (int32_t)((float)web_weather_humidity());
     var_wind2 = (float)web_weather_wind();
+    var_timer_value = (int32_t)lroundf((((float)var_roller_value > 0.0f) ? ((float)var_roller_value * 900.0f) : 900.0f));
+    var_accel_x = per_IMU_accelX();
+    var_accel_y = per_IMU_accelY();
+    var_accel_z = per_IMU_accelZ();
 
     // keep the stored copies in step
     cfg_set_var_latitude(var_latitude);
@@ -364,6 +403,18 @@ static inline bool lw_text_is(const char * cur, const char * pre, const char * s
     size_t a = strlen(pre), b = strlen(s), c = strlen(post);
     return strlen(cur) == a + b + c && strncmp(cur, pre, a) == 0
         && strncmp(cur + a, s, b) == 0 && strcmp(cur + a + b, post) == 0;
+}
+
+// Whether a widget's own style already holds this (its Main part, default state).
+static inline bool lw_style_color_is(lv_obj_t * o, lv_style_prop_t p, lv_color_t c)
+{
+    lv_style_value_t v;
+    return lv_obj_get_local_style_prop(o, p, &v, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT) == LV_STYLE_RES_FOUND && lv_color_eq(v.color, c);
+}
+static inline bool lw_style_num_is(lv_obj_t * o, lv_style_prop_t p, int32_t n)
+{
+    lv_style_value_t v;
+    return lv_obj_get_local_style_prop(o, p, &v, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT) == LV_STYLE_RES_FOUND && v.num == n;
 }
 
 void bindings_apply(void)
@@ -407,17 +458,40 @@ void bindings_apply(void)
             }
         }
     }
+    if (ui_Timer1 != NULL) {
+        { lv_opa_t o = (lv_opa_t)_lw_clampf(((((float)var_roller_value) < 1.0f) ? 0.0f : 255.0f), 0.0f, 255.0f); if (!lw_style_num_is(ui_Timer1, LV_STYLE_OPA, o)) lv_obj_set_style_opa(ui_Timer1, o, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT); }
+    }
     if (ui_BatteryIcon1 != NULL) {
         ui_battery_set_level(ui_BatteryIcon1, (int32_t)lroundf(_lw_clampf((float)var_battery_charge, -1000.0f, 1000.0f)));
     }
     if (ui_BatteryIcon1 != NULL) {
         ui_battery_set_charging(ui_BatteryIcon1, ((float)var_charging) != 0.0f);
     }
+    if (ui_numbers != NULL) {
+        snprintf(buf, sizeof(buf), "%d", (int)((float)var_dice));
+        {
+            const char * cur = lv_label_get_text(ui_numbers);
+            if (!cur || strcmp(cur, buf) != 0) lv_label_set_text(ui_numbers, buf);
+        }
+    }
+}
+
+static void bind_write_0(lv_event_t * e)
+{
+    lv_obj_t * o = (lv_obj_t *)lv_event_get_target_obj(e);
+    var_roller_value = (int32_t)(float)lv_roller_get_selected(o);
+}
+
+// scr: the screen just built, or NULL at start for every screen built at boot.
+static void bindings_attach(lv_obj_t * scr)
+{
+    (void)scr;
+    if (ui_Roller1 && scr == NULL) lv_obj_add_event_cb(ui_Roller1, bind_write_0, (lv_event_code_t)(LV_EVENT_VALUE_CHANGED | LV_EVENT_PREPROCESS), NULL);
 }
 
 static void app_screen_built(lv_obj_t * screen)
 {
-    (void)screen;
+    bindings_attach(screen);
     bindings_apply();
 }
 
@@ -430,6 +504,7 @@ void app_init(void)
     hw_refresh_now();
     vars_update(true);
     bindings_apply();
+    bindings_attach(NULL);
     _ui_screen_built = app_screen_built;
     sleep_begin();   // after ui_init(): every input device is there to be read through it
 }

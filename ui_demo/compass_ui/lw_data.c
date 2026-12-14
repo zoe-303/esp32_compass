@@ -5,11 +5,12 @@
 // ---- Stations ----
 var_Stations_t var_Stations[var_Stations_cap] = {
     { "NPR", "https://npr-ice.streamguys1.com/live.mp3", "Public Radio" },
-    { "Resonance FM", "https://stream.resonance.fm/resonance", "weirdo" },
-    { "KEXP", "https://kexp-mp3-128.streamguys1.com/kexp128.mp3", "Hipster" },
-    { "test", "https://music.zoexeon.com/share/lZ9Js34e3b", "me" },
+    { "Resonance FM", "https://stream.resonance.fm/resonance", "weirdo london shit" },
+    { "KEXP", "https://kexp-mp3-128.streamguys1.com/kexp128.mp3", "Hipster magic" },
+    { "Ambient Radio.org", "http://uk2.internet-radio.com:8171/stream;", "Ambient and chill" },
+    { "Classic Rock", "http://us3.internet-radio.com:8356/stream;", "Everyone's dad's favourite" },
 };
-volatile int var_Stations_count = 4;
+volatile int var_Stations_count = 5;
 
 int var_Stations_add(var_Stations_t value)
 {
@@ -29,85 +30,6 @@ bool var_Stations_remove(int i)
     if (i < 0 || i >= count) return false;
     for (int k = i; k < count - 1; k++) var_Stations[k] = var_Stations[k + 1];
     var_Stations_count = count - 1;
-    return true;
-}
-
-// ---- Stations2 ----
-var_Stations2_t var_Stations2[var_Stations2_cap];
-volatile int var_Stations2_count = 0;
-
-int var_Stations2_add(var_Stations2_t value)
-{
-    int i = var_Stations2_count;
-    if (i >= var_Stations2_cap) return -1;
-    var_Stations2[i] = value;
-    // The item is in place before anything can count it: the audio task
-    // reads this list from the other core.
-    __sync_synchronize();
-    var_Stations2_count = i + 1;
-    return i;
-}
-
-bool var_Stations2_remove(int i)
-{
-    int count = var_Stations2_count;
-    if (i < 0 || i >= count) return false;
-    for (int k = i; k < count - 1; k++) var_Stations2[k] = var_Stations2[k + 1];
-    var_Stations2_count = count - 1;
-    return true;
-}
-
-// ---- Stations3 ----
-var_Stations3_t var_Stations3[var_Stations3_cap] = {
-    { "Groove Salad", "http://ice1.somafm.com/groovesalad-128-mp3", "Ambient" },
-};
-volatile int var_Stations3_count = 1;
-
-int var_Stations3_add(var_Stations3_t value)
-{
-    int i = var_Stations3_count;
-    if (i >= var_Stations3_cap) return -1;
-    var_Stations3[i] = value;
-    // The item is in place before anything can count it: the audio task
-    // reads this list from the other core.
-    __sync_synchronize();
-    var_Stations3_count = i + 1;
-    return i;
-}
-
-bool var_Stations3_remove(int i)
-{
-    int count = var_Stations3_count;
-    if (i < 0 || i >= count) return false;
-    for (int k = i; k < count - 1; k++) var_Stations3[k] = var_Stations3[k + 1];
-    var_Stations3_count = count - 1;
-    return true;
-}
-
-// ---- Stations4 ----
-var_Stations4_t var_Stations4[var_Stations4_cap] = {
-    { "Groove Salad", "http://ice1.somafm.com/groovesalad-128-mp3", "Ambient" },
-};
-volatile int var_Stations4_count = 1;
-
-int var_Stations4_add(var_Stations4_t value)
-{
-    int i = var_Stations4_count;
-    if (i >= var_Stations4_cap) return -1;
-    var_Stations4[i] = value;
-    // The item is in place before anything can count it: the audio task
-    // reads this list from the other core.
-    __sync_synchronize();
-    var_Stations4_count = i + 1;
-    return i;
-}
-
-bool var_Stations4_remove(int i)
-{
-    int count = var_Stations4_count;
-    if (i < 0 || i >= count) return false;
-    for (int k = i; k < count - 1; k++) var_Stations4[k] = var_Stations4[k + 1];
-    var_Stations4_count = count - 1;
     return true;
 }
 

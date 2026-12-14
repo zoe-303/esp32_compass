@@ -77,6 +77,7 @@ bool ui_fs_init(void)
 
     // Warn early rather than showing empty image placeholders on screen.
     if (!UI_FS.exists("/basic_compass.bin")) Serial.println("missing asset: /basic_compass.bin");
+    if (!UI_FS.exists("/pickle_logo_smaller.bin")) Serial.println("missing asset: /pickle_logo_smaller.bin");
 
     return true;
 }

@@ -10,7 +10,7 @@ void ui_event_wifi_connect(lv_event_t * e)
     (void)target;
 
     if (event_code == LV_EVENT_GESTURE && lv_indev_get_gesture_dir(lv_indev_active()) == LV_DIR_BOTTOM && _ui_gesture_mine(e)) {
-        _ui_screen_change(&ui_menu, LV_SCR_LOAD_ANIM_OVER_TOP, 500, 0, &ui_menu_screen_init);
+        _ui_screen_change(&ui_menu, LV_SCR_LOAD_ANIM_OUT_BOTTOM, 500, 0, &ui_menu_screen_init);
     }
 }
 
@@ -67,5 +67,6 @@ void ui_wifi_connect_screen_init(void)
     lv_obj_set_style_text_color(ui_wifi_message, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     lv_obj_add_event_cb(ui_wifi_connect, ui_event_wifi_connect, LV_EVENT_ALL, NULL);
+    ui_imgmem_attach(ui_wifi_connect);
     if (_ui_screen_built) _ui_screen_built(ui_wifi_connect);   // its bindings, now that it exists
 }

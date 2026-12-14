@@ -10,7 +10,7 @@ void ui_event_welcome(lv_event_t * e)
     (void)target;
 
     if (event_code == LV_EVENT_GESTURE && lv_indev_get_gesture_dir(lv_indev_active()) == LV_DIR_BOTTOM && _ui_gesture_mine(e)) {
-        _ui_screen_change(&ui_menu, LV_SCR_LOAD_ANIM_NONE, 500, 0, &ui_menu_screen_init);
+        _ui_screen_change(&ui_menu, LV_SCR_LOAD_ANIM_OUT_BOTTOM, 500, 0, &ui_menu_screen_init);
     }
 }
 

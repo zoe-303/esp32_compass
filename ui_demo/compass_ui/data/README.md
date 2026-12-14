@@ -8,8 +8,9 @@ no separate conversion step. Everything in this folder goes onto the board.
 | File | Source | Size | Format | Referenced as |
 |---|---|---|---|---|
 | `basic_compass.bin` | basic_compass.png | 466x466 | RGB565 | `S:/basic_compass.bin` |
+| `pickle_logo_smaller.bin` | pickle_logo_smaller.png | 75x75 | RGB565A8 | `S:/pickle_logo_smaller.bin` |
 
-Total: **424.1 KB** of roughly 3.88 MB available.
+Total: **440.6 KB** of roughly 3.88 MB available.
 
 ## Uploading
 

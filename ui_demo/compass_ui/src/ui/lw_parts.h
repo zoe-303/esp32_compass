@@ -95,6 +95,51 @@ typedef struct {
 
 void ui_weather_attach(lv_obj_t * card, const ui_weather_cfg_t * cfg, void (*read)(ui_weather_now_t * now));
 
+// A stopwatch or a countdown in a label. It is kept by LVGL's own tick: it
+// remembers when it was started and works out what to show, so it does not
+// run slow when a pass of the loop takes a while. The label is written
+// only when what it shows has changed. cfg is used where it is and never
+// copied: a static const.
+#define UI_TIMER_DOWN    1      // counts down from duration_ms to nothing
+#define UI_TIMER_RESTART 2      // from the beginning each time on() comes true
+#define UI_TIMER_AUTO    4      // running from the moment it is attached
+enum { UI_TIMER_FMT_MSS = 0, UI_TIMER_FMT_HMMSS, UI_TIMER_FMT_AUTO, UI_TIMER_FMT_S, UI_TIMER_FMT_TENTHS };
+
+typedef struct {
+    uint8_t  flags;             // UI_TIMER_* added together
+    uint8_t  format;            // UI_TIMER_FMT_*
+    uint32_t duration_ms;       // of a countdown
+    bool   (*on)(void);         // it runs while this says so; NULL, and the calls below run it
+    bool   (*held)(void);       // and is held while this does; may be NULL
+    uint32_t (*period)(void);   // a countdown's length now, in ms, read each time it starts
+                                // from the beginning; NULL, or 0 from it, and it is duration_ms
+} ui_timer_cfg_t;
+
+void     ui_timer_attach(lv_obj_t * label, const ui_timer_cfg_t * cfg);
+
+// For a timer with no on(): one that has, goes by that, and only the two
+// that put it back to the beginning act on it.
+void     ui_timer_start(lv_obj_t * label);      // or carries on
+void     ui_timer_stop(lv_obj_t * label);       // holds what it shows
+void     ui_timer_toggle(lv_obj_t * label);
+void     ui_timer_reset(lv_obj_t * label);      // back to the beginning; running or not, as it was
+void     ui_timer_restart(lv_obj_t * label);    // back to the beginning, and running
+
+bool     ui_timer_running(lv_obj_t * label);
+uint32_t ui_timer_ms(lv_obj_t * label);         // counted so far; for a countdown, what has gone
+
+// A countdown's length. Set, it counts from ms (at least 1) at once, and from
+// then on in place of its fixed one; one that reads a variable reads it
+// again the next time it starts from the beginning.
+void     ui_timer_set_ms(lv_obj_t * label, uint32_t ms);
+uint32_t ui_timer_period_ms(lv_obj_t * label);  // the length this run
+// Whole seconds as a countdown's length in ms: under 1, 0 (its fixed length).
+uint32_t ui_timer_secs(float seconds);
+
+// Sent to the label when a countdown reaches nothing.
+uint32_t ui_timer_event_code(void);
+#define UI_TIMER_EVENT_DONE ((lv_event_code_t)ui_timer_event_code())
+
 // An icon in the colour of what something is doing - Bluetooth, the link
 // between two boards: a label holding a glyph, whose colour this keeps.
 // state() is asked many times a second and the label is touched only when
