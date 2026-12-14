@@ -118,7 +118,7 @@ extern lv_obj_t * ui_poly_far_r;
 extern lv_obj_t * ui_poly_lower_r;
 extern lv_obj_t * ui_poly_lower_l;
 extern lv_obj_t * ui_dice_numbers;
-extern lv_obj_t * ui_tap_me_abel;
+extern lv_obj_t * ui_tap_me_label;
 extern lv_obj_t * ui_die_options;
 extern lv_obj_t * ui_d12;
 extern lv_obj_t * ui_d12_label;

@@ -102,7 +102,7 @@ void ui_time_in_to_screen_init(void)
 
     ui_Clock1 = lv_label_create(ui_to_info_container);
     lv_obj_set_width(ui_Clock1, 320);
-    lv_obj_set_height(ui_Clock1, 80);
+    lv_obj_set_height(ui_Clock1, 64);
     lv_obj_set_x(ui_Clock1, 56);
     lv_obj_set_y(ui_Clock1, 112);
     lv_obj_set_grid_cell(ui_Clock1, LV_GRID_ALIGN_START, 1, 2, LV_GRID_ALIGN_START, 1, 1);
@@ -129,6 +129,7 @@ void ui_time_in_to_screen_init(void)
     lv_obj_set_style_text_line_space(ui_bg_weather_l, 50, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_pad_bottom(ui_bg_weather_l, 50, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_pad_left(ui_bg_weather_l, 16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(ui_bg_weather_l, 30, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_l, 1), 0), &lv_font_montserrat_28, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_l, 1), 2), &lv_font_montserrat_12, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_l, 1), 2), 170, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -149,6 +150,7 @@ void ui_time_in_to_screen_init(void)
     lv_obj_set_style_image_opa(ui_bg_weather_r, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_line_space(ui_bg_weather_r, 50, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_pad_bottom(ui_bg_weather_r, 50, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(ui_bg_weather_r, 30, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_r, 1), 0), &lv_font_montserrat_28, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_r, 1), 2), &lv_font_montserrat_12, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_r, 1), 2), 170, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -166,6 +168,7 @@ void ui_time_in_to_screen_init(void)
     lv_obj_set_style_text_font(ui_bg_weather_c, &ui_font_my_ringbearer_medium_32, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_line_opa(ui_bg_weather_c, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_border_side(ui_bg_weather_c, LV_BORDER_SIDE_NONE, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(ui_bg_weather_c, 20, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_c, 1), 0), &lv_font_montserrat_28, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_c, 1), 2), &lv_font_montserrat_12, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_c, 1), 2), 170, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);

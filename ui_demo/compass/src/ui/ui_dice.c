@@ -236,16 +236,16 @@ void ui_dice_screen_init(void)
     lv_obj_set_style_text_align(ui_dice_numbers, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_decor(ui_dice_numbers, LV_TEXT_DECOR_NONE, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_tap_me_abel = lv_label_create(ui_dice);
-    lv_obj_set_width(ui_tap_me_abel, 100);
-    lv_obj_set_height(ui_tap_me_abel, 24);
-    lv_obj_set_align(ui_tap_me_abel, LV_ALIGN_TOP_MID);
-    lv_obj_set_pos(ui_tap_me_abel, 0, 276);
-    lv_label_set_long_mode(ui_tap_me_abel, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(ui_tap_me_abel, "Tap me.");
-    lv_obj_set_style_text_color(ui_tap_me_abel, lv_color_hex(0x7E557E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_tap_me_abel, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_align(ui_tap_me_abel, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    ui_tap_me_label = lv_label_create(ui_dice);
+    lv_obj_set_width(ui_tap_me_label, 100);
+    lv_obj_set_height(ui_tap_me_label, 24);
+    lv_obj_set_x(ui_tap_me_label, 183);
+    lv_obj_set_y(ui_tap_me_label, 288);
+    lv_label_set_long_mode(ui_tap_me_label, LV_LABEL_LONG_WRAP);
+    lv_label_set_text(ui_tap_me_label, "Tap me.");
+    lv_obj_set_style_text_color(ui_tap_me_label, lv_color_hex(0x7E557E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_tap_me_label, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_tap_me_label, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_die_options = lv_obj_create(ui_dice);
     lv_obj_set_width(ui_die_options, 200);
