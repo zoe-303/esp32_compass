@@ -52,6 +52,8 @@ extern float var_accel_x;   // g
 extern float var_accel_y;   // g
 extern float var_accel_z;   // g
 extern int32_t var_dice;
+extern int32_t var_die_chosen;
+extern char var_decision_maker_choice[48];
 
 const char * var_WifiJoinCode_get(void);
 void var_WifiJoinCode_set(const char * value);
@@ -137,6 +139,10 @@ float var_accel_z_get(void);
 void var_accel_z_set(float value);
 int32_t var_dice_get(void);
 void var_dice_set(int32_t value);
+int32_t var_die_chosen_get(void);
+void var_die_chosen_set(int32_t value);
+const char * var_decision_maker_choice_get(void);
+void var_decision_maker_choice_set(const char * value);
 
 void app_init(void);          // call after ui_init()
 void app_poll(void);          // call from loop()

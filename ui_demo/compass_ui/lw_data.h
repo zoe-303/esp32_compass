@@ -29,6 +29,45 @@ int  var_Stations_add(var_Stations_t value);
 // Removes item i; the ones after it move down one. False if there is no item i.
 bool var_Stations_remove(int i);
 
+// die_types: 3 items to start with, room for 3.
+enum { var_die_types_cap = 3 };
+extern int32_t var_die_types[var_die_types_cap];
+extern volatile int var_die_types_count;
+// Adds one.
+// Returns its index, or -1 when the list is full.
+int  var_die_types_add(int32_t value);
+// Removes item i; the ones after it move down one. False if there is no item i.
+bool var_die_types_remove(int i);
+
+// Items: 3 items to start with, room for 11.
+typedef struct {
+    const char * Title;
+    const char * Summary;
+    const char * Body;
+} var_Items_t;
+enum { var_Items_cap = 11 };
+extern var_Items_t var_Items[var_Items_cap];
+extern volatile int var_Items_count;
+// Adds one, e.g. var_Items_add({ "...", "...", "..." }) from C++.
+// Returns its index, or -1 when the list is full.
+int  var_Items_add(var_Items_t value);
+// Removes item i; the ones after it move down one. False if there is no item i.
+bool var_Items_remove(int i);
+
+// decision_maker: 6 items to start with, room for 6.
+typedef struct {
+    int32_t key;
+    const char * val;
+} var_decision_maker_t;
+enum { var_decision_maker_cap = 6 };
+extern var_decision_maker_t var_decision_maker[var_decision_maker_cap];
+extern volatile int var_decision_maker_count;
+// Adds one, e.g. var_decision_maker_add({ 0, "..." }) from C++.
+// Returns its index, or -1 when the list is full.
+int  var_decision_maker_add(var_decision_maker_t value);
+// Removes item i; the ones after it move down one. False if there is no item i.
+bool var_decision_maker_remove(int i);
+
 #ifdef __cplusplus
 }
 #endif

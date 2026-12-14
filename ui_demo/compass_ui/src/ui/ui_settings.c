@@ -54,7 +54,7 @@ void ui_event_display_icon(lv_event_t * e)
     (void)target;
 
     if (event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_screen_settings, LV_SCR_LOAD_ANIM_FADE_IN, 500, 0, &ui_screen_settings_screen_init);
+        _ui_screen_change(&ui_display_settings, LV_SCR_LOAD_ANIM_FADE_IN, 500, 0, &ui_display_settings_screen_init);
     }
 }
 
@@ -65,7 +65,7 @@ void ui_event_display(lv_event_t * e)
     (void)target;
 
     if (event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_screen_settings, LV_SCR_LOAD_ANIM_FADE_IN, 500, 0, &ui_screen_settings_screen_init);
+        _ui_screen_change(&ui_display_settings, LV_SCR_LOAD_ANIM_FADE_IN, 500, 0, &ui_display_settings_screen_init);
     }
 }
 

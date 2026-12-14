@@ -109,26 +109,26 @@ void ui_radio_screen_init(void)
     lv_obj_set_style_border_width(ui_InternetRadio1, 5, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_color(ui_InternetRadio1, lv_color_hex(0x7E557E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_RadioIcon1_3 = lv_label_create(ui_radio);
-    lv_obj_set_size(ui_RadioIcon1_3, 100, 100);
-    lv_obj_set_align(ui_RadioIcon1_3, LV_ALIGN_TOP_MID);
-    lv_label_set_text(ui_RadioIcon1_3, UI_ICON_RADIO);
-    lv_obj_set_style_text_font(ui_RadioIcon1_3, &ui_font_icons_100, 0);
+    ui_RadioIcon1_2 = lv_label_create(ui_radio);
+    lv_obj_set_size(ui_RadioIcon1_2, 100, 100);
+    lv_obj_set_align(ui_RadioIcon1_2, LV_ALIGN_TOP_MID);
+    lv_label_set_text(ui_RadioIcon1_2, UI_ICON_RADIO);
+    lv_obj_set_style_text_font(ui_RadioIcon1_2, &ui_font_icons_100, 0);
     {
         // stopped, connecting, playing, stream failed.
         static const ui_radio_icon_cfg_t cfg = { { 0xFF9000, 0x2979FF, 0x29FF5E, 0xE53935 }, 500 };
-        ui_radio_icon_attach(ui_RadioIcon1_3, &cfg);
+        ui_radio_icon_attach(ui_RadioIcon1_2, &cfg);
     }
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_CLICK_FOCUSABLE);
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_SCROLL_ELASTIC);
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_SCROLL_MOMENTUM);
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_SNAPPABLE);
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_PRESS_LOCK);
-    lv_obj_remove_flag(ui_RadioIcon1_3, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_SCROLL_ELASTIC);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_SCROLL_MOMENTUM);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_SNAPPABLE);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_PRESS_LOCK);
+    lv_obj_remove_flag(ui_RadioIcon1_2, LV_OBJ_FLAG_GESTURE_BUBBLE);
 
     ui_play = lv_label_create(ui_radio);
     lv_obj_set_size(ui_play, 100, 100);

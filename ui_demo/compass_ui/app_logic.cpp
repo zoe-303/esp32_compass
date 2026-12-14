@@ -96,8 +96,12 @@ float var_accel_y = 0.0f;
 static float var_accel_y_prev = 0.0f;
 float var_accel_z = 0.0f;
 static float var_accel_z_prev = 0.0f;
-int32_t var_dice = 0;
-static int32_t var_dice_prev = 0;
+int32_t var_dice = 20;
+static int32_t var_dice_prev = 20;
+int32_t var_die_chosen = 20;
+static int32_t var_die_chosen_prev = 20;
+char var_decision_maker_choice[48] = "?";
+static char var_decision_maker_choice_prev[48] = "?";
 
 const char * var_WifiJoinCode_get(void) { return var_WifiJoinCode; }
 void var_WifiJoinCode_set(const char * value) { snprintf(var_WifiJoinCode, sizeof(var_WifiJoinCode), "%s", value ? value : ""); }
@@ -183,6 +187,10 @@ float var_accel_z_get(void) { return var_accel_z; }
 void var_accel_z_set(float value) { var_accel_z = value; }
 int32_t var_dice_get(void) { return var_dice; }
 void var_dice_set(int32_t value) { var_dice = value; }
+int32_t var_die_chosen_get(void) { return var_die_chosen; }
+void var_die_chosen_set(int32_t value) { var_die_chosen = value; }
+const char * var_decision_maker_choice_get(void) { return var_decision_maker_choice; }
+void var_decision_maker_choice_set(const char * value) { snprintf(var_decision_maker_choice, sizeof(var_decision_maker_choice), "%s", value ? value : ""); }
 
 // ---- screen off when idle (Hardware > Display) ----
 // The light goes out after a time with nothing happening - no touch, no turn
@@ -371,6 +379,8 @@ void vars_update(bool force)
     var_accel_y_prev = var_accel_y;
     var_accel_z_prev = var_accel_z;
     var_dice_prev = var_dice;
+    var_die_chosen_prev = var_die_chosen;
+    snprintf(var_decision_maker_choice_prev, sizeof(var_decision_maker_choice_prev), "%s", var_decision_maker_choice);
 
     snprintf(var_WifiJoinCode, sizeof(var_WifiJoinCode), "%s", wifi_ap_join());
     snprintf(var_WifiSetupSays, sizeof(var_WifiSetupSays), "%s", wifi_setup_status());
@@ -472,6 +482,66 @@ void bindings_apply(void)
         {
             const char * cur = lv_label_get_text(ui_numbers);
             if (!cur || strcmp(cur, buf) != 0) lv_label_set_text(ui_numbers, buf);
+        }
+    }
+    if (ui_Button1 != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 12.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_Button1) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_Button1, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_Button1, LV_STATE_CHECKED);
+            }
+        }
+    }
+    if (ui_Button4 != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 10.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_Button4) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_Button4, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_Button4, LV_STATE_CHECKED);
+            }
+        }
+    }
+    if (ui_Button5 != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 4.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_Button5) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_Button5, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_Button5, LV_STATE_CHECKED);
+            }
+        }
+    }
+    if (ui_Button2 != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 8.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_Button2) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_Button2, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_Button2, LV_STATE_CHECKED);
+            }
+        }
+    }
+    if (ui_Button6 != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 6.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_Button6) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_Button6, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_Button6, LV_STATE_CHECKED);
+            }
+        }
+    }
+    if (ui_Button3 != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 20.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_Button3) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_Button3, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_Button3, LV_STATE_CHECKED);
+            }
         }
     }
 }

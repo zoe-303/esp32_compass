@@ -33,3 +33,93 @@ bool var_Stations_remove(int i)
     return true;
 }
 
+// ---- die_types ----
+int32_t var_die_types[var_die_types_cap] = {
+    6,
+    8,
+    20,
+};
+volatile int var_die_types_count = 3;
+
+int var_die_types_add(int32_t value)
+{
+    int i = var_die_types_count;
+    if (i >= var_die_types_cap) return -1;
+    var_die_types[i] = value;
+    // The item is in place before anything can count it: the audio task
+    // reads this list from the other core.
+    __sync_synchronize();
+    var_die_types_count = i + 1;
+    return i;
+}
+
+bool var_die_types_remove(int i)
+{
+    int count = var_die_types_count;
+    if (i < 0 || i >= count) return false;
+    for (int k = i; k < count - 1; k++) var_die_types[k] = var_die_types[k + 1];
+    var_die_types_count = count - 1;
+    return true;
+}
+
+// ---- Items ----
+var_Items_t var_Items[var_Items_cap] = {
+    { "Item 1", "A line about item 1", "Everything there is to say about item 1. It can be as long as it needs to be." },
+    { "Item 2", "A line about item 2", "Everything there is to say about item 2. It can be as long as it needs to be." },
+    { "Item 3", "A line about item 3", "Everything there is to say about item 3. It can be as long as it needs to be." },
+};
+volatile int var_Items_count = 3;
+
+int var_Items_add(var_Items_t value)
+{
+    int i = var_Items_count;
+    if (i >= var_Items_cap) return -1;
+    var_Items[i] = value;
+    // The item is in place before anything can count it: the audio task
+    // reads this list from the other core.
+    __sync_synchronize();
+    var_Items_count = i + 1;
+    return i;
+}
+
+bool var_Items_remove(int i)
+{
+    int count = var_Items_count;
+    if (i < 0 || i >= count) return false;
+    for (int k = i; k < count - 1; k++) var_Items[k] = var_Items[k + 1];
+    var_Items_count = count - 1;
+    return true;
+}
+
+// ---- decision_maker ----
+var_decision_maker_t var_decision_maker[var_decision_maker_cap] = {
+    { 0, "Yes" },
+    { 1, "No" },
+    { 2, "Maybe" },
+    { 3, "why not?" },
+    { 4, "Fuck it" },
+    { 5, "Absolutely" },
+};
+volatile int var_decision_maker_count = 6;
+
+int var_decision_maker_add(var_decision_maker_t value)
+{
+    int i = var_decision_maker_count;
+    if (i >= var_decision_maker_cap) return -1;
+    var_decision_maker[i] = value;
+    // The item is in place before anything can count it: the audio task
+    // reads this list from the other core.
+    __sync_synchronize();
+    var_decision_maker_count = i + 1;
+    return i;
+}
+
+bool var_decision_maker_remove(int i)
+{
+    int count = var_decision_maker_count;
+    if (i < 0 || i >= count) return false;
+    for (int k = i; k < count - 1; k++) var_decision_maker[k] = var_decision_maker[k + 1];
+    var_decision_maker_count = count - 1;
+    return true;
+}
+

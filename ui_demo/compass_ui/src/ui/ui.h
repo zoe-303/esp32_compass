@@ -106,7 +106,7 @@ void ui_time_in_to_screen_init(void);
 extern lv_obj_t * ui_radio;
 extern lv_obj_t * ui_Arc1;
 extern lv_obj_t * ui_InternetRadio1;
-extern lv_obj_t * ui_RadioIcon1_3;
+extern lv_obj_t * ui_RadioIcon1_2;
 extern lv_obj_t * ui_play;
 extern lv_obj_t * ui_Timer1;
 extern lv_obj_t * ui_Roller1;
@@ -123,11 +123,11 @@ extern lv_obj_t * ui_display_icon;
 extern lv_obj_t * ui_display;
 void ui_settings_screen_init(void);
 
-// ---- screen_settings ----
-extern lv_obj_t * ui_screen_settings;
+// ---- display_settings ----
+extern lv_obj_t * ui_display_settings;
 extern lv_obj_t * ui_Slider1_2;
-extern lv_obj_t * ui_Label1_4;
-void ui_screen_settings_screen_init(void);
+extern lv_obj_t * ui_Label1_3;
+void ui_display_settings_screen_init(void);
 
 // ---- dice ----
 extern lv_obj_t * ui_dice;
@@ -142,14 +142,22 @@ extern lv_obj_t * ui_Shape3;
 extern lv_obj_t * ui_Shape5;
 extern lv_obj_t * ui_Shape2;
 extern lv_obj_t * ui_numbers;
-extern lv_obj_t * ui_Label1_5;
+extern lv_obj_t * ui_Label1_4;
 extern lv_obj_t * ui_whoa;
+extern lv_obj_t * ui_Panel1_3;
+extern lv_obj_t * ui_Button1;
+extern lv_obj_t * ui_Button1_label;
+extern lv_obj_t * ui_Button4;
+extern lv_obj_t * ui_Button4_label;
+extern lv_obj_t * ui_Button5;
+extern lv_obj_t * ui_Button5_label;
+extern lv_obj_t * ui_Button2;
+extern lv_obj_t * ui_Button2_label;
+extern lv_obj_t * ui_Button6;
+extern lv_obj_t * ui_Button6_label;
+extern lv_obj_t * ui_Button3;
+extern lv_obj_t * ui_Button3_label;
 void ui_dice_screen_init(void);
-
-// ---- Screen11 ----
-extern lv_obj_t * ui_Screen11;
-extern lv_obj_t * ui_Label1_6;
-void ui_Screen11_screen_init(void);
 
 // Set by app_logic: called with each screen built after start, once it exists.
 extern void (*_ui_screen_built)(lv_obj_t * screen);
@@ -175,10 +183,16 @@ void ui_event_wifi_icon(lv_event_t * e);
 void ui_event_wifi_text(lv_event_t * e);
 void ui_event_display_icon(lv_event_t * e);
 void ui_event_display(lv_event_t * e);
+void ui_event_display_settings(lv_event_t * e);
 void ui_event_Slider1_2(lv_event_t * e);
 void ui_event_dice(lv_event_t * e);
 void ui_event_center_triangle(lv_event_t * e);
-void ui_event_Screen11(lv_event_t * e);
+void ui_event_Button1(lv_event_t * e);
+void ui_event_Button4(lv_event_t * e);
+void ui_event_Button5(lv_event_t * e);
+void ui_event_Button2(lv_event_t * e);
+void ui_event_Button6(lv_event_t * e);
+void ui_event_Button3(lv_event_t * e);
 
 void ui_init(void);
 
