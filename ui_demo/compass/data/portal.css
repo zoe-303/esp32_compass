@@ -1,0 +1,7 @@
+/* Styles for the Wi-Fi setup page a phone is shown. The page links this file after
+   its own styles, so a rule here wins. Keep it small and self-contained: a phone on the
+   board network has no internet, so no fonts or pictures from elsewhere.
+     --bg --card --ink --dim --line --go --on   the page colours, on :root
+     main  h1  img.logo  #nets (the list)  #f (the form)  button.go  button.quiet  #msg */
+/* h1 { letter-spacing: .02em; } */
+/* button.go { border-radius: 2rem; } */
