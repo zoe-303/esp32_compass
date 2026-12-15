@@ -102,9 +102,9 @@ void ui_time_in_to_screen_init(void)
 
     ui_Clock1 = lv_label_create(ui_to_info_container);
     lv_obj_set_width(ui_Clock1, 320);
-    lv_obj_set_height(ui_Clock1, 64);
+    lv_obj_set_height(ui_Clock1, 80);
     lv_obj_set_x(ui_Clock1, 56);
-    lv_obj_set_y(ui_Clock1, 112);
+    lv_obj_set_y(ui_Clock1, 96);
     lv_obj_set_grid_cell(ui_Clock1, LV_GRID_ALIGN_START, 1, 2, LV_GRID_ALIGN_START, 1, 1);
     lv_label_set_long_mode(ui_Clock1, LV_LABEL_LONG_WRAP);
     // h:mm:ss AP, in Toronto
@@ -158,9 +158,10 @@ void ui_time_in_to_screen_init(void)
     lv_obj_set_style_text_opa(lv_obj_get_child(lv_obj_get_child(ui_bg_weather_r, 1), 3), 170, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_bg_weather_c = lv_obj_create(ui_to_info_container);
-    lv_obj_set_width(ui_bg_weather_c, 466);
-    lv_obj_set_height(ui_bg_weather_c, 256);
+    lv_obj_set_width(ui_bg_weather_c, 464);
+    lv_obj_set_height(ui_bg_weather_c, 240);
     lv_obj_set_align(ui_bg_weather_c, LV_ALIGN_CENTER);
+    lv_obj_set_pos(ui_bg_weather_c, 0, 16);
     lv_obj_set_grid_cell(ui_bg_weather_c, LV_GRID_ALIGN_CENTER, 0, 3, LV_GRID_ALIGN_START, 2, 1);
     ui_weather_attach(ui_bg_weather_c, &ui_bg_weather_c_cfg, ui_bg_weather_c_read);
     lv_obj_set_style_bg_opa(ui_bg_weather_c, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);

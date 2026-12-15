@@ -1,0 +1,1637 @@
+From 1e9824b28e3e99d17221a19a7b07648147b54f17 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 20:56:39 -0500
+Subject: [PATCH] compass: MMC5983MA magnetometer, calibration, IMU fusion and
+ IP geolocation
+
+Points the compass needle from the IP-geolocated position to the Toronto home
+address. Adds an MMC5983MA driver with SET/RESET offset removal, on-device
+ellipsoid calibration with gyro-based axis detection, tilt-compensated heading
+fused with the QMI8658 gyro, declination estimate, and serial commands.
+All new files beside the sketch, so LCD Wizard exports leave them alone.
+---
+ ui_demo/compass/COMPASS.md        |  73 ++++
+ ui_demo/compass/compass_config.h  |  58 +++
+ ui_demo/compass/compass_math.cpp  | 494 +++++++++++++++++++++++
+ ui_demo/compass/compass_math.h    | 110 ++++++
+ ui_demo/compass/compass_user.cpp  | 627 ++++++++++++++++++++++++++++++
+ ui_demo/compass/mag_mmc5983ma.cpp | 147 +++++++
+ ui_demo/compass/mag_mmc5983ma.h   |  55 +++
+ 7 files changed, 1564 insertions(+)
+ create mode 100644 ui_demo/compass/COMPASS.md
+ create mode 100644 ui_demo/compass/compass_config.h
+ create mode 100644 ui_demo/compass/compass_math.cpp
+ create mode 100644 ui_demo/compass/compass_math.h
+ create mode 100644 ui_demo/compass/compass_user.cpp
+ create mode 100644 ui_demo/compass/mag_mmc5983ma.cpp
+ create mode 100644 ui_demo/compass/mag_mmc5983ma.h
+
+diff --git a/ui_demo/compass/COMPASS.md b/ui_demo/compass/COMPASS.md
+new file mode 100644
+index 0000000..00da398
+--- /dev/null
++++ b/ui_demo/compass/COMPASS.md
+@@ -0,0 +1,73 @@
++# Home-pointing compass: magnetometer, IMU and location
++
++The needle on the **compass** screen points to the home address in Toronto
++(`HOME_LAT` / `HOME_LON` in `compass_config.h`). The firmware works out where the
++compass is from IP geolocation, and which way it faces from the MMC5983MA
++magnetometer on the daughterboard, combined with the QMI8658 accelerometer and gyro.
++
++None of these files are written by LCD Wizard, so an export unzipped over this
++folder leaves them alone:
++
++| File | What it does |
++|---|---|
++| `compass_config.h` | Home coordinates, geolocation URLs, axis settings, calibration limits |
++| `compass_user.cpp` | `user_setup()` / `user_loop()`: sensors, fusion, needle, calibration screen, IP lookup, serial commands |
++| `compass_math.h/.cpp` | Plain C++ math: calibration fit, axis detection, tilt-compensated heading, bearing, declination table |
++| `mag_mmc5983ma.h/.cpp` | MMC5983MA driver with SET/RESET offset removal, non-blocking |
++
++No new libraries: `HTTPClient`, `WiFi` and `Preferences` are part of the ESP32 core.
++
++## How it works
++
++- **Magnetometer.** Readings come in at 50 Hz over the shared I2C bus (GPIO 15/14, address 0x30).
++  Every second a SET/RESET pair measures the sensor's own bridge offset and removes it.
++- **Calibration.** Hard iron and soft iron are fitted as an ellipsoid along the
++  sensor's axes. The battery, speaker magnet and aluminium case all bend the field,
++  so calibrate **after final assembly, in the case**. The fit is saved in flash.
++- **Axis matching.** During calibration the gyro's rotation is compared with how
++  the magnetic field turns, and the firmware picks which of the 24 possible
++  orientations the daughterboard is mounted in. The serial port prints `axes found ...`.
++  You don't have to know how the chip sits.
++- **Fusion.** The accelerometer gives "up" (corrected by the gyro while the compass is moving),
++  so the heading stays right when it's tilted. The gyro keeps the heading
++  smooth, and the magnetometer pulls it back to the true value. A reading that
++  doesn't match the calibrated field strength (a magnet or steel nearby) is trusted less,
++  and the gyro carries the heading through it. The gyro's bias is re-measured each time
++  the compass lies still for 2 seconds.
++- **Location.** When Wi-Fi connects, the firmware looks up `ip-api.com` (or `ipwho.is` as a fallback)
++  and checks again every 30 minutes and on every new connection. The last answer is saved,
++  so the needle still works offline. City-level accuracy is plenty for pointing across
++  a continent, but a VPN or some mobile hotspots report somewhere else. Check with `status`.
++  `compass_set_here(lat, lon)` (C, callable from anywhere) overrides IP geolocation,
++  for pasted coordinates or phone GPS from the setup page later.
++- **True north.** The magnetic heading is corrected by the local declination. The firmware
++  estimates it from a built-in table of North American cities, to within about a degree or two.
++  Use `decl <deg>` to set it exactly, for example from NOAA's calculator.
++
++## First run
++
++1. Build and upload as usual, then open the serial monitor at 115200. You should see
++   `compass: MMC5983MA found at 0x30`.
++2. **Check the IMU axes once.** Type `raw`. Lying flat with the screen up, `acc` Z should be
++   about +1. Tip the top edge up and Y goes positive; tip the right edge up and X goes
++   positive. If not, swap or negate lines in `IMU_MAP_X/Y/Z` in `compass_config.h`.
++   Type `raw` again to stop.
++3. Open the compass screen. Calibration starts by itself the first time. Turn the
++   compass slowly through every direction (rolls, flips, spins) until the ring fills.
++   Hold the screen to calibrate again at any time.
++4. Type `status`. It shows the location, the distance and bearing to home, the declination,
++   the heading and the needle angle.
++
++## Serial commands
++
++`status`, `cal`, `cal clear`, `raw`, `gyro` (re-measure gyro bias), `geo` (look up the
++location now), `here <lat> <lon>` / `here ip`, `decl <deg>` / `decl auto`.
++
++## Notes
++
++- The needle shapes are still driven by `ui_temp_slider`, as the designer binds them. The firmware
++  hides that slider and sets it. If you remove the slider in LCD Wizard, rebind the needles
++  to a variable and set that variable instead.
++- The designer's `latitude` / `longitude` variables (Toronto, with the longitude
++  typed as `79.3832`, which is missing its minus sign) are not used for the needle. Home comes
++  from `compass_config.h`.
+diff --git a/ui_demo/compass/compass_config.h b/ui_demo/compass/compass_config.h
+new file mode 100644
+index 0000000..928c257
+--- /dev/null
++++ b/ui_demo/compass/compass_config.h
+@@ -0,0 +1,58 @@
++// compass_config.h - the settings for the home-pointing compass.
++// Not part of any LCD Wizard export: an export never overwrites this file.
++
++#pragma once
++
++// ---- home: where the needle points ------------------------------------------
++// The permanent address in Toronto. These are Toronto City Hall's coordinates:
++// put the address's own in (right-click it in Google Maps to copy them).
++// West longitudes are negative.
++#define HOME_NAME   "Toronto"
++#define HOME_LAT    43.6532f
++#define HOME_LON    (-79.3832f)
++
++// ---- where the compass is: IP geolocation ---------------------------------
++// Looked up over Wi-Fi when it connects, then every GEO_REFRESH_MIN minutes.
++// The last answer is kept in flash, so the needle still works offline.
++// Accurate to the city, roughly - enough to point across a continent.
++#define GEO_URL_1        "http://ip-api.com/json/?fields=status,lat,lon,city,regionName,countryCode"
++#define GEO_URL_2        "http://ipwho.is/?fields=success,latitude,longitude,city,region,country_code"
++#define GEO_REFRESH_MIN  30
++#define GEO_RETRY_S      60
++
++// ---- the magnetometer -------------------------------------------------------
++// MMC5983MA on the daughterboard, on the board's I2C bus (SDA 15, SCL 14).
++#define MAG_I2C_ADDR     0x30
++#define MAG_INTERVAL_MS  20      // a reading every 20 ms (50 Hz)
++
++// How the magnetometer's axes sit against the IMU's. Calibration works this out
++// from the gyro by itself (it prints "axes found ..." on the serial port); until
++// the first calibration, or if it cannot tell, MAG_AXES_DEFAULT is used.
++// Index into the 48 swaps and flips of compass_math.cpp: 0 = as is,
++// 5 = X and Z flipped (the chip on the back of the board, facing away).
++// MAG_AXES_FORCE >= 0 uses that index always and ignores what calibration finds.
++#define MAG_AXES_DEFAULT 5
++#define MAG_AXES_FORCE   (-1)
++
++// ---- the IMU (QMI8658 on the main board) ------------------------------------
++// Turn its axes into the compass's: +X to the right edge of the screen, +Y to
++// the top of the screen, +Z out of the screen. Check with "raw" on the serial
++// port: lying flat, screen up, accel Z reads about +1; top edge tipped up, accel
++// Y goes positive; right edge tipped up, accel X goes positive.
++// Each line takes the IMU's three readings as v[0], v[1], v[2].
++#define IMU_MAP_X(v)  ( (v)[0])
++#define IMU_MAP_Y(v)  ( (v)[1])
++#define IMU_MAP_Z(v)  ( (v)[2])
++
++// ---- the needle ---------------------------------------------------------------
++// The needle shapes on the compass screen are turned by ui_temp_slider (0..360,
++// clockwise). 1 turns them clockwise for a bearing clockwise of where the top
++// of the screen faces; -1 if your needle turns the other way.
++#define NEEDLE_SIGN      1
++
++// ---- calibration ----------------------------------------------------------------
++#define CAL_MAX_SAMPLES  400
++#define CAL_MIN_S        8       // at least this long
++#define CAL_MAX_S        60      // then it fits what it has
++#define CAL_DONE_COVER   0.80f   // share of directions reached to finish early
++#define CAL_MIN_COVER    0.50f   // fewer than this and it fails
+diff --git a/ui_demo/compass/compass_math.cpp b/ui_demo/compass/compass_math.cpp
+new file mode 100644
+index 0000000..2771cbd
+--- /dev/null
++++ b/ui_demo/compass/compass_math.cpp
+@@ -0,0 +1,494 @@
++// compass_math.cpp - see compass_math.h. Plain C++, no Arduino.
++// Not part of any LCD Wizard export: an export never overwrites this file.
++
++#include "compass_math.h"
++#include <string.h>
++#include <stdio.h>
++
++// ---- small helpers --------------------------------------------------------
++float cm_wrap360(float d)
++{
++    d = fmodf(d, 360.0f);
++    if (d < 0.0f) d += 360.0f;
++    if (d >= 360.0f) d -= 360.0f;
++    return d;
++}
++
++float cm_wrap180(float d)
++{
++    d = cm_wrap360(d + 180.0f) - 180.0f;
++    return d;
++}
++
++static inline float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
++static inline void cross3(const float a[3], const float b[3], float o[3])
++{
++    float x = a[1] * b[2] - a[2] * b[1];
++    float y = a[2] * b[0] - a[0] * b[2];
++    float z = a[0] * b[1] - a[1] * b[0];
++    o[0] = x; o[1] = y; o[2] = z;
++}
++static inline float norm3(const float a[3]) { return sqrtf(dot3(a, a)); }
++static inline bool normalize3(float a[3])
++{
++    float n = norm3(a);
++    if (!(n > 1e-9f)) return false;
++    a[0] /= n; a[1] /= n; a[2] /= n;
++    return true;
++}
++static inline float clampf(float x, float lo, float hi) { return x < lo ? lo : (x > hi ? hi : x); }
++
++// ---- magnetometer axes ------------------------------------------------------
++static const uint8_t PERMS[6][3] = { {0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0} };
++
++cm_axes_t cm_axes_from_index(int index)
++{
++    cm_axes_t a;
++    if (index < 0 || index >= 48) index = 0;
++    int p = index / 8, s = index % 8;
++    for (int i = 0; i < 3; i++) {
++        a.src[i] = PERMS[p][i];
++        a.sign[i] = (s >> i) & 1 ? -1 : 1;
++    }
++    return a;
++}
++
++void cm_axes_apply(const cm_axes_t * a, const float in[3], float out[3])
++{
++    float t[3];
++    for (int i = 0; i < 3; i++) t[i] = a->sign[i] * in[a->src[i]];
++    out[0] = t[0]; out[1] = t[1]; out[2] = t[2];
++}
++
++const char * cm_axes_name(int index, char * buf, size_t len)
++{
++    cm_axes_t a = cm_axes_from_index(index);
++    snprintf(buf, len, "X=%c%c Y=%c%c Z=%c%c",
++             a.sign[0] < 0 ? '-' : '+', 'X' + a.src[0],
++             a.sign[1] < 0 ? '-' : '+', 'X' + a.src[1],
++             a.sign[2] < 0 ? '-' : '+', 'X' + a.src[2]);
++    return buf;
++}
++
++bool cm_axes_right_handed(int index)
++{
++    cm_axes_t a = cm_axes_from_index(index);
++    float ex[3] = {1, 0, 0}, ey[3] = {0, 1, 0}, ez[3] = {0, 0, 1};
++    float bx[3], by[3], bz[3], c[3];
++    cm_axes_apply(&a, ex, bx);
++    cm_axes_apply(&a, ey, by);
++    cm_axes_apply(&a, ez, bz);
++    cross3(bx, by, c);
++    return dot3(c, bz) > 0.0f;
++}
++
++// ---- magnetometer calibration -----------------------------------------------
++void cm_magcal_identity(cm_magcal_t * c)
++{
++    memset(c, 0, sizeof(*c));
++    c->scale[0] = c->scale[1] = c->scale[2] = 1.0f;
++    c->axes = -1;
++}
++
++void cm_magcal_apply(const cm_magcal_t * c, const float raw[3], float out[3])
++{
++    for (int i = 0; i < 3; i++) out[i] = (raw[i] - c->off[i]) * c->scale[i];
++}
++
++#define CAL_SPACING_UT 4.0f   // a reading is kept when it is this far from the last kept
++
++void cm_calrun_begin(cm_calrun_t * r, cm_calsample_t * buf, int cap)
++{
++    memset(r, 0, sizeof(*r));
++    r->buf = buf;
++    r->cap = cap;
++    for (int i = 0; i < 3; i++) { r->lo[i] = 1e9f; r->hi[i] = -1e9f; }
++}
++
++bool cm_calrun_add(cm_calrun_t * r, const float m[3], const float prev[3], const float w[3], float dt)
++{
++    r->seen++;
++    for (int i = 0; i < 3; i++) {
++        if (m[i] < r->lo[i]) r->lo[i] = m[i];
++        if (m[i] > r->hi[i]) r->hi[i] = m[i];
++    }
++    if (!r->buf || r->n >= r->cap) return false;
++    if (r->n > 0) {
++        float d[3] = { m[0] - r->last[0], m[1] - r->last[1], m[2] - r->last[2] };
++        if (norm3(d) < CAL_SPACING_UT) return false;
++    }
++    cm_calsample_t * s = &r->buf[r->n++];
++    memcpy(s->m, m, sizeof(s->m));
++    if (prev && w && dt > 0.0f) {
++        memcpy(s->mp, prev, sizeof(s->mp));
++        memcpy(s->w, w, sizeof(s->w));
++        s->dt = dt;
++    } else {
++        memset(s->mp, 0, sizeof(s->mp));
++        memset(s->w, 0, sizeof(s->w));
++        s->dt = 0.0f;
++    }
++    memcpy(r->last, m, sizeof(r->last));
++    return true;
++}
++
++float cm_calrun_coverage(const cm_calrun_t * r)
++{
++    if (r->n < 4) return 0.0f;
++    float c[3], h[3];
++    for (int i = 0; i < 3; i++) {
++        c[i] = 0.5f * (r->lo[i] + r->hi[i]);
++        h[i] = 0.5f * (r->hi[i] - r->lo[i]);
++        if (h[i] < 5.0f) h[i] = 5.0f;   // a few uT of spread is not a direction
++    }
++    uint32_t bins = 0;
++    for (int k = 0; k < r->n; k++) {
++        float d[3];
++        for (int i = 0; i < 3; i++) d[i] = (r->buf[k].m[i] - c[i]) / h[i];
++        int ax = 0;
++        if (fabsf(d[1]) > fabsf(d[ax])) ax = 1;
++        if (fabsf(d[2]) > fabsf(d[ax])) ax = 2;
++        int o1 = (ax + 1) % 3, o2 = (ax + 2) % 3;
++        int bin = (ax * 2 + (d[ax] < 0 ? 1 : 0)) * 4 + (d[o1] < 0 ? 1 : 0) * 2 + (d[o2] < 0 ? 1 : 0);
++        bins |= 1u << bin;
++    }
++    int hit = 0;
++    for (int b = 0; b < 24; b++) hit += (bins >> b) & 1;
++    return hit / 24.0f;
++}
++
++// Solve the n x n system M x = y in place (Gaussian elimination, partial pivots).
++static bool solve_dense(double M[6][6], double y[6], int n, double x[6])
++{
++    double scale = 0.0;
++    for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) if (fabs(M[i][j]) > scale) scale = fabs(M[i][j]);
++    if (!(scale > 0.0)) return false;
++    for (int col = 0; col < n; col++) {
++        int piv = col;
++        for (int r = col + 1; r < n; r++) if (fabs(M[r][col]) > fabs(M[piv][col])) piv = r;
++        if (fabs(M[piv][col]) < scale * 1e-10) return false;
++        if (piv != col) {
++            for (int j = 0; j < n; j++) { double t = M[col][j]; M[col][j] = M[piv][j]; M[piv][j] = t; }
++            double t = y[col]; y[col] = y[piv]; y[piv] = t;
++        }
++        for (int r = col + 1; r < n; r++) {
++            double f = M[r][col] / M[col][col];
++            if (f == 0.0) continue;
++            for (int j = col; j < n; j++) M[r][j] -= f * M[col][j];
++            y[r] -= f * y[col];
++        }
++    }
++    for (int i = n - 1; i >= 0; i--) {
++        double s = y[i];
++        for (int j = i + 1; j < n; j++) s -= M[i][j] * x[j];
++        x[i] = s / M[i][i];
++    }
++    return true;
++}
++
++static bool fit_once(const cm_calrun_t * r, const uint8_t * use, cm_magcal_t * out, char * why, size_t whylen)
++{
++    float c0[3], s = 5.0f;
++    for (int i = 0; i < 3; i++) {
++        c0[i] = 0.5f * (r->lo[i] + r->hi[i]);
++        float h = 0.5f * (r->hi[i] - r->lo[i]);
++        if (h > s) s = h;
++    }
++    double M[6][6], y[6], x[6];
++    memset(M, 0, sizeof(M));
++    memset(y, 0, sizeof(y));
++    int used = 0;
++    for (int k = 0; k < r->n; k++) {
++        if (use && !use[k]) continue;
++        double p[3], v[6];
++        for (int i = 0; i < 3; i++) p[i] = (r->buf[k].m[i] - c0[i]) / s;
++        v[0] = p[0] * p[0]; v[1] = p[1] * p[1]; v[2] = p[2] * p[2];
++        v[3] = p[0]; v[4] = p[1]; v[5] = p[2];
++        for (int i = 0; i < 6; i++) {
++            y[i] += v[i];
++            for (int j = 0; j < 6; j++) M[i][j] += v[i] * v[j];
++        }
++        used++;
++    }
++    if (used < 30) { snprintf(why, whylen, "too few readings"); return false; }
++    if (!solve_dense(M, y, 6, x)) { snprintf(why, whylen, "turn it through more directions"); return false; }
++    if (!(x[0] > 0 && x[1] > 0 && x[2] > 0)) { snprintf(why, whylen, "turn it through more directions"); return false; }
++    double cp[3] = { -x[3] / (2 * x[0]), -x[4] / (2 * x[1]), -x[5] / (2 * x[2]) };
++    double G = 1.0 + x[3] * x[3] / (4 * x[0]) + x[4] * x[4] / (4 * x[1]) + x[5] * x[5] / (4 * x[2]);
++    if (!(G > 0)) { snprintf(why, whylen, "the readings fit no ellipsoid"); return false; }
++    float rad[3];
++    for (int i = 0; i < 3; i++) {
++        out->off[i] = c0[i] + (float)(s * cp[i]);
++        rad[i] = (float)(s * sqrt(G / x[i]));
++    }
++    float field = cbrtf(rad[0] * rad[1] * rad[2]);
++    float rmax = fmaxf(rad[0], fmaxf(rad[1], rad[2])), rmin = fminf(rad[0], fminf(rad[1], rad[2]));
++    for (int i = 0; i < 3; i++) out->scale[i] = field / rad[i];
++    out->field = field;
++    out->axes = -1;
++    if (rmax / rmin > 1.8f) { snprintf(why, whylen, "one axis barely changed: tilt it more"); return false; }
++    if (field < 10.0f || field > 150.0f) { snprintf(why, whylen, "field of %.0f uT is not the Earth's", field); return false; }
++    return true;
++}
++
++bool cm_calrun_solve(const cm_calrun_t * r, cm_magcal_t * out, char * why, size_t whylen)
++{
++    char tmp[8];
++    if (!why) { why = tmp; whylen = sizeof(tmp); }
++    why[0] = '\0';
++    cm_magcal_identity(out);
++    if (r->n < 60) { snprintf(why, whylen, "too few readings: keep turning it"); return false; }
++    if (!fit_once(r, NULL, out, why, whylen)) return false;
++
++    // Second pass without the readings furthest off the sphere (a magnet, a
++    // jolt), then the error left.
++    static uint8_t use[1024];
++    int n = r->n < 1024 ? r->n : 1024;
++    int dropped = 0;
++    for (int k = 0; k < n; k++) {
++        float c[3];
++        cm_magcal_apply(out, r->buf[k].m, c);
++        float e = fabsf(norm3(c) / out->field - 1.0f);
++        use[k] = e < 0.15f;
++        if (!use[k]) dropped++;
++    }
++    if (dropped > 0 && dropped < n / 5) {
++        cm_magcal_t again;
++        cm_magcal_identity(&again);
++        if (fit_once(r, use, &again, why, whylen)) *out = again;
++        why[0] = '\0';
++    }
++    double sq = 0;
++    for (int k = 0; k < n; k++) {
++        float c[3];
++        cm_magcal_apply(out, r->buf[k].m, c);
++        float e = norm3(c) / out->field - 1.0f;
++        sq += (double)e * e;
++    }
++    out->rms = (float)sqrt(sq / n);
++    if (out->rms > 0.10f) {
++        snprintf(why, whylen, "readings are %.0f%% off a sphere: move away from metal", out->rms * 100.0f);
++        return false;
++    }
++    out->valid = 1;
++    return true;
++}
++
++int cm_calrun_find_axes(const cm_calrun_t * r, const cm_magcal_t * cal, float * confidence)
++{
++    if (confidence) *confidence = 0.0f;
++    // Enough turning to tell? 30 pairs, turning 10 deg/s on average.
++    int pairs = 0;
++    float rate = 0.0f;
++    for (int k = 0; k < r->n; k++) {
++        const cm_calsample_t * s = &r->buf[k];
++        if (s->dt <= 0.0f || s->dt > 0.3f) continue;
++        pairs++;
++        rate += norm3(s->w);
++    }
++    if (pairs < 30 || rate / pairs < 10.0f) return -1;
++
++    float best = 1e30f, second = 1e30f;
++    int best_i = -1;
++    // Only right-handed mappings: a mapping and the same one with every sign
++    // flipped turn the same way against the gyro, and only one is a rotation.
++    for (int idx = 0; idx < 48; idx++) {
++        if (!cm_axes_right_handed(idx)) continue;
++        cm_axes_t a = cm_axes_from_index(idx);
++        double err = 0, sig = 0;
++        for (int k = 0; k < r->n; k++) {
++            const cm_calsample_t * s = &r->buf[k];
++            if (s->dt <= 0.0f || s->dt > 0.3f) continue;
++            float c1[3], c0[3], b1[3], b0[3], mid[3], dm[3], wr[3], pred[3];
++            cm_magcal_apply(cal, s->m, c1);
++            cm_magcal_apply(cal, s->mp, c0);
++            cm_axes_apply(&a, c1, b1);
++            cm_axes_apply(&a, c0, b0);
++            for (int i = 0; i < 3; i++) {
++                mid[i] = 0.5f * (b1[i] + b0[i]);
++                dm[i] = (b1[i] - b0[i]) / s->dt;
++                wr[i] = s->w[i] * CM_DEG2RAD;
++            }
++            // A vector fixed in the world turns against the body: dv/dt = -w x v.
++            cross3(wr, mid, pred);
++            for (int i = 0; i < 3; i++) {
++                double e = dm[i] + pred[i];
++                err += e * e;
++                sig += (double)pred[i] * pred[i];
++            }
++        }
++        float rel = (float)(err / (sig > 1e-9 ? sig : 1e-9));
++        if (rel < best) { second = best; best = rel; best_i = idx; }
++        else if (rel < second) second = rel;
++    }
++    if (best_i < 0 || best > 0.5f || second < 3.0f * best) return -1;   // nothing fits: the gyro and the magnetometer disagree
++    if (confidence) *confidence = second / (best > 1e-6f ? best : 1e-6f);
++    return best_i;
++}
++
++// ---- heading ----------------------------------------------------------------
++#define TAU_ACCEL_S      0.5f    // how fast the accelerometer pulls "up" back, with a gyro
++#define TAU_ACCEL_NOGYRO 0.15f
++#define TAU_MAG_S        0.8f    // how fast the magnetometer pulls the heading back, with a gyro
++#define TAU_MAG_NOGYRO   0.25f
++#define ACCEL_BAND_G     0.3f    // |a| this far from 1 g: the accelerometer is not believed
++#define FIELD_BAND       0.3f    // |m| this far from field_ref (as a fraction): not believed
++
++void cm_fusion_reset(cm_fusion_t * f, float field_ref)
++{
++    memset(f, 0, sizeof(*f));
++    f->up[2] = 1.0f;
++    f->field_ref = field_ref;
++}
++
++bool cm_heading_from(const float up[3], const float m[3], float * heading_deg)
++{
++    float E[3], N[3];
++    cross3(m, up, E);               // east: the field points north (and down)
++    if (!normalize3(E)) return false;
++    cross3(up, E, N);               // north, level
++    // The way the compass "faces": the top of the screen, levelled. With the
++    // screen nearly on edge, the back of it (or the front, if upside down).
++    float F[3] = { -up[1] * up[0], 1.0f - up[1] * up[1], -up[1] * up[2] };
++    if (dot3(F, F) < 0.25f) {
++        float z = up[1] > 0 ? -1.0f : 1.0f;   // top up: looking through the back
++        F[0] = -up[2] * up[0] * z;
++        F[1] = -up[2] * up[1] * z;
++        F[2] = (1.0f - up[2] * up[2]) * z;
++    }
++    if (!normalize3(F)) return false;
++    *heading_deg = cm_wrap360(atan2f(dot3(F, E), dot3(F, N)) * CM_RAD2DEG);
++    return true;
++}
++
++void cm_fusion_update(cm_fusion_t * f, const float a[3], const float w[3], const float m[3], float dt)
++{
++    if (!(dt > 0.0f) || dt > 0.5f) dt = 0.02f;
++    // Up: turned with the gyro, pulled toward the accelerometer when it reads 1 g.
++    if (w && f->have_up) {
++        float wr[3] = { w[0] * CM_DEG2RAD, w[1] * CM_DEG2RAD, w[2] * CM_DEG2RAD }, d[3];
++        cross3(f->up, wr, d);   // a world vector in the body frame: dv/dt = v x w
++        for (int i = 0; i < 3; i++) f->up[i] += d[i] * dt;
++        normalize3(f->up);
++    }
++    if (a) {
++        float an[3] = { a[0], a[1], a[2] };
++        float g = norm3(an);
++        if (normalize3(an)) {
++            if (!f->have_up) {
++                memcpy(f->up, an, sizeof(an));
++                f->have_up = 1;
++            } else {
++                float wt = clampf(1.0f - fabsf(g - 1.0f) / ACCEL_BAND_G, 0.0f, 1.0f);
++                float k = clampf(dt / (w ? TAU_ACCEL_S : TAU_ACCEL_NOGYRO), 0.0f, 1.0f) * wt;
++                for (int i = 0; i < 3; i++) f->up[i] += (an[i] - f->up[i]) * k;
++                normalize3(f->up);
++            }
++        }
++    }
++    f->tilt = acosf(clampf(f->up[2], -1.0f, 1.0f)) * CM_RAD2DEG;
++
++    // Heading: turned with the gyro about "up", pulled toward the magnetometer.
++    if (w && f->have_heading) f->heading = cm_wrap360(f->heading - dot3(w, f->up) * dt);
++    if (m) {
++        f->trust = 1.0f;
++        if (f->field_ref > 0.0f) f->trust = clampf(1.0f - fabsf(norm3(m) / f->field_ref - 1.0f) / FIELD_BAND, 0.0f, 1.0f);
++        float hm;
++        if (cm_heading_from(f->up, m, &hm)) {
++            if (!f->have_heading) {
++                if (f->trust > 0.3f) { f->heading = hm; f->have_heading = 1; }
++            } else {
++                float k = clampf(dt / (w ? TAU_MAG_S : TAU_MAG_NOGYRO), 0.0f, 1.0f) * f->trust;
++                f->heading = cm_wrap360(f->heading + cm_wrap180(hm - f->heading) * k);
++            }
++        }
++    }
++}
++
++// ---- the world ---------------------------------------------------------------
++float cm_bearing_deg(float lat1, float lon1, float lat2, float lon2)
++{
++    double p1 = lat1 * (M_PI / 180), p2 = lat2 * (M_PI / 180), dl = (lon2 - lon1) * (M_PI / 180);
++    double y = sin(dl) * cos(p2);
++    double x = cos(p1) * sin(p2) - sin(p1) * cos(p2) * cos(dl);
++    return cm_wrap360((float)(atan2(y, x) * (180 / M_PI)));
++}
++
++float cm_distance_km(float lat1, float lon1, float lat2, float lon2)
++{
++    double p1 = lat1 * (M_PI / 180), p2 = lat2 * (M_PI / 180);
++    double dp = p2 - p1, dl = (lon2 - lon1) * (M_PI / 180);
++    double h = sin(dp / 2) * sin(dp / 2) + cos(p1) * cos(p2) * sin(dl / 2) * sin(dl / 2);
++    return (float)(2 * 6371.0 * asin(sqrt(h < 1 ? h : 1)));
++}
++
++// Approximate declination around 2025-2027, degrees east positive. Good to a
++// degree or two; for exact values see NOAA's calculator and set it with
++// "decl <degrees>" on the serial port.
++static const struct { float lat, lon, dec; } DECL[] = {
++    { 43.65f,  -79.38f,  -9.8f },  // Toronto
++    { 45.42f,  -75.70f, -12.8f },  // Ottawa
++    { 45.50f,  -73.57f, -13.7f },  // Montreal
++    { 46.81f,  -71.21f, -15.5f },  // Quebec City
++    { 44.65f,  -63.57f, -16.3f },  // Halifax
++    { 47.56f,  -52.71f, -18.0f },  // St. John's
++    { 46.49f,  -80.99f,  -9.3f },  // Sudbury
++    { 48.38f,  -89.25f,  -2.5f },  // Thunder Bay
++    { 49.90f,  -97.14f,   2.2f },  // Winnipeg
++    { 50.45f, -104.61f,   7.0f },  // Regina
++    { 52.13f, -106.67f,   7.6f },  // Saskatoon
++    { 51.05f, -114.07f,  12.6f },  // Calgary
++    { 53.55f, -113.49f,  13.0f },  // Edmonton
++    { 49.28f, -123.12f,  15.3f },  // Vancouver
++    { 48.43f, -123.37f,  15.4f },  // Victoria
++    { 49.89f, -119.50f,  14.3f },  // Kelowna
++    { 61.22f, -149.90f,  14.5f },  // Anchorage
++    { 47.61f, -122.33f,  15.0f },  // Seattle
++    { 45.52f, -122.68f,  14.6f },  // Portland
++    { 37.77f, -122.42f,  12.9f },  // San Francisco
++    { 38.58f, -121.49f,  12.8f },  // Sacramento
++    { 34.05f, -118.24f,  11.3f },  // Los Angeles
++    { 32.72f, -117.16f,  10.8f },  // San Diego
++    { 36.17f, -115.14f,  11.0f },  // Las Vegas
++    { 33.45f, -112.07f,   9.8f },  // Phoenix
++    { 40.76f, -111.89f,  10.5f },  // Salt Lake City
++    { 43.62f, -116.20f,  12.5f },  // Boise
++    { 45.78f, -108.50f,  10.0f },  // Billings
++    { 39.74f, -104.99f,   7.6f },  // Denver
++    { 35.08f, -106.65f,   8.0f },  // Albuquerque
++    { 32.78f,  -96.80f,   2.5f },  // Dallas
++    { 29.76f,  -95.37f,   1.5f },  // Houston
++    { 30.27f,  -97.74f,   3.0f },  // Austin
++    { 39.10f,  -94.58f,   1.0f },  // Kansas City
++    { 44.98f,  -93.27f,  -0.3f },  // Minneapolis
++    { 41.88f,  -87.63f,  -3.6f },  // Chicago
++    { 42.33f,  -83.05f,  -7.4f },  // Detroit
++    { 39.96f,  -82.99f,  -7.0f },  // Columbus
++    { 36.16f,  -86.78f,  -3.8f },  // Nashville
++    { 33.75f,  -84.39f,  -5.0f },  // Atlanta
++    { 29.95f,  -90.07f,  -0.5f },  // New Orleans
++    { 25.76f,  -80.19f,  -6.6f },  // Miami
++    { 38.90f,  -77.04f, -10.5f },  // Washington
++    { 39.95f,  -75.17f, -11.8f },  // Philadelphia
++    { 40.71f,  -74.01f, -12.8f },  // New York
++    { 42.36f,  -71.06f, -14.0f },  // Boston
++    { 19.43f,  -99.13f,   4.5f },  // Mexico City
++};
++
++float cm_declination_estimate(float lat, float lon, bool * far)
++{
++    const int n = sizeof(DECL) / sizeof(DECL[0]);
++    double wsum = 0, vsum = 0;
++    float nearest = 1e9f;
++    for (int i = 0; i < n; i++) {
++        float d = cm_distance_km(lat, lon, DECL[i].lat, DECL[i].lon);
++        if (d < nearest) nearest = d;
++        if (d < 1.0f) { if (far) *far = false; return DECL[i].dec; }
++        if (d > 2500.0f) continue;
++        double w = 1.0 / ((double)d * d);
++        wsum += w;
++        vsum += w * DECL[i].dec;
++    }
++    if (far) *far = nearest > 1200.0f;
++    return wsum > 0 ? (float)(vsum / wsum) : 0.0f;
++}
+diff --git a/ui_demo/compass/compass_math.h b/ui_demo/compass/compass_math.h
+new file mode 100644
+index 0000000..1d66a76
+--- /dev/null
++++ b/ui_demo/compass/compass_math.h
+@@ -0,0 +1,110 @@
++// compass_math.h - the compass's sums, with no Arduino in them (so they can be
++// tested on a computer): magnetometer calibration, finding how the magnetometer
++// is turned relative to the IMU, tilt-compensated heading fused with the gyro,
++// and the great-circle bearing home.
++//
++// Frames. "Body" is the IMU's frame after IMU_MAP in compass_config.h:
++//   +X toward the right edge of the screen, +Y toward the top of the screen,
++//   +Z out of the screen, toward your face.
++// Accelerometer in g (reads +1 on the axis pointing up at rest), gyro in deg/s,
++// magnetometer in microtesla.
++// Not part of any LCD Wizard export: an export never overwrites this file.
++
++#pragma once
++
++#include <stdint.h>
++#include <stddef.h>
++#include <math.h>
++
++#ifndef CM_PI
++#define CM_PI 3.14159265358979f
++#endif
++#define CM_DEG2RAD (CM_PI / 180.0f)
++#define CM_RAD2DEG (180.0f / CM_PI)
++
++// ---- small helpers --------------------------------------------------------
++float cm_wrap360(float deg);        // to [0, 360)
++float cm_wrap180(float deg);        // to [-180, 180)
++
++// ---- magnetometer axes ------------------------------------------------------
++// One of the 48 ways three axes can be swapped and flipped. Index 0 is "as is".
++// out[i] = sign[i] * in[src[i]].
++typedef struct { uint8_t src[3]; int8_t sign[3]; } cm_axes_t;
++cm_axes_t cm_axes_from_index(int index);   // 0..47
++void cm_axes_apply(const cm_axes_t * a, const float in[3], float out[3]);
++const char * cm_axes_name(int index, char * buf, size_t len);   // like "+X -Z +Y"
++bool cm_axes_right_handed(int index);
++
++// ---- magnetometer calibration -----------------------------------------------
++// Hard iron (offset) and soft iron along the sensor's own axes (scale), in the
++// sensor's raw frame - so it stays good if the axis mapping changes.
++typedef struct {
++    float off[3];      // uT, subtracted first
++    float scale[3];    // then multiplied
++    float field;       // the field strength it was fitted to, uT
++    float rms;         // how far from a sphere what it was fitted on is, fraction
++    int8_t axes;       // the axis mapping found against the gyro, -1 = not found
++    uint8_t valid;
++} cm_magcal_t;
++
++void cm_magcal_identity(cm_magcal_t * c);
++void cm_magcal_apply(const cm_magcal_t * c, const float raw[3], float out[3]);
++
++// What calibration collects: magnetometer readings spread over every direction,
++// each with the reading just before it and the gyro between them, so the
++// magnetometer's axes can be matched to the IMU's afterwards.
++typedef struct {
++    float m[3];     // raw reading, uT
++    float mp[3];    // the raw reading before it
++    float w[3];     // gyro between them, body frame, deg/s
++    float dt;       // seconds between the two readings
++} cm_calsample_t;
++
++typedef struct {
++    cm_calsample_t * buf;   // room for cap samples (the caller owns it)
++    int cap, n;
++    float lo[3], hi[3];     // raw extremes seen
++    float last[3];          // last one kept
++    uint32_t seen;          // readings offered
++} cm_calrun_t;
++
++void cm_calrun_begin(cm_calrun_t * r, cm_calsample_t * buf, int cap);
++// Offer a reading; it is kept when it is far enough from the last one kept.
++// prev/w/dt may describe the reading before it (dt <= 0 if there is none).
++bool cm_calrun_add(cm_calrun_t * r, const float m[3], const float prev[3], const float w[3], float dt);
++float cm_calrun_coverage(const cm_calrun_t * r);   // share of 24 directions reached, 0..1
++
++// Fit an ellipsoid along the sensor axes to what was collected. On success
++// fills out (axes left at -1) and returns true; otherwise why says what failed.
++bool cm_calrun_solve(const cm_calrun_t * r, cm_magcal_t * out, char * why, size_t whylen);
++
++// Which of the 48 axis mappings turns calibrated magnetometer readings into the
++// IMU's body frame: the field is fixed in the world, so in the body frame it must
++// turn against the gyro. Returns the index, or -1 if the movement was too little
++// to tell; confidence is second-best error / best error (bigger is surer).
++int cm_calrun_find_axes(const cm_calrun_t * r, const cm_magcal_t * cal, float * confidence);
++
++// ---- heading ----------------------------------------------------------------
++typedef struct {
++    float up[3];        // which way is up, body frame (unit)
++    float heading;      // magnetic heading of the top of the screen, deg
++    float field_ref;    // expected field strength, uT (0 = do not check)
++    float trust;        // how much the last magnetometer reading was believed, 0..1
++    float tilt;         // degrees the screen is from facing straight up
++    uint8_t have_up, have_heading;
++} cm_fusion_t;
++
++void cm_fusion_reset(cm_fusion_t * f, float field_ref);
++// a: accel g, w: gyro deg/s with its bias removed (NULL if no gyro),
++// m: calibrated magnetometer in the body frame (NULL if no new reading), dt: s.
++void cm_fusion_update(cm_fusion_t * f, const float a[3], const float w[3], const float m[3], float dt);
++// The heading a single magnetometer reading gives, tilt-compensated with up.
++// Returns false if it cannot be told (the screen is on edge, top straight up).
++bool cm_heading_from(const float up[3], const float m[3], float * heading_deg);
++
++// ---- the world ---------------------------------------------------------------
++float cm_bearing_deg(float lat1, float lon1, float lat2, float lon2);    // initial, true, deg
++float cm_distance_km(float lat1, float lon1, float lat2, float lon2);
++// Magnetic declination (east positive), roughly, from a table of North American
++// places: within a degree or two between them. *far set if no place is near.
++float cm_declination_estimate(float lat, float lon, bool * far);
+diff --git a/ui_demo/compass/compass_user.cpp b/ui_demo/compass/compass_user.cpp
+new file mode 100644
+index 0000000..cca3cac
+--- /dev/null
++++ b/ui_demo/compass/compass_user.cpp
+@@ -0,0 +1,627 @@
++// compass_user.cpp - the home-pointing compass: MMC5983MA magnetometer, fused
++// with the QMI8658 IMU, pointing from where IP geolocation says the compass is
++// to the home address in compass_config.h.
++//
++// This file holds the sketch's user_setup() and user_loop() (see the README,
++// "Your own code"). It is not part of any LCD Wizard export, so an export
++// never overwrites it. If you write user hooks of your own, call
++// compass_setup() and compass_loop() from them and delete the two at the end.
++//
++// On the compass screen: press and hold to calibrate. The first time the
++// screen is shown with no calibration, calibration starts by itself.
++//
++// Serial port (115200), one command a line:
++//   status            what it knows
++//   cal               calibrate now          cal clear   forget the calibration
++//   raw               start/stop printing the sensors 10 times a second
++//   gyro              measure the gyro's bias now (keep it still)
++//   here <lat> <lon>  where it is, overriding IP geolocation; "here ip" to go back
++//   geo               look up IP geolocation now
++//   decl <deg>        magnetic declination, east positive; "decl auto" for the table
++
++#include <Arduino.h>
++#include <WiFi.h>
++#include <HTTPClient.h>
++#include <Preferences.h>
++#include "src/ui/ui.h"
++#include "app_logic.h"
++#include "hardware.h"
++#include "compass_config.h"
++#include "compass_math.h"
++#include "mag_mmc5983ma.h"
++
++extern SensorQMI8658 per_IMU;   // hardware.cpp's, on the same bus
++
++// ---- state -------------------------------------------------------------------
++static MMC5983MA mag;
++static Preferences prefs;
++static cm_magcal_t cal;
++static cm_fusion_t fus;
++static float gbias[3] = {0, 0, 0};
++static bool have_gbias = false;
++static int axes_index = MAG_AXES_DEFAULT;
++
++static float decl_manual = NAN;          // NAN: from the table
++static float here_lat = NAN, here_lon = NAN;
++static char here_src[24] = "none";       // "manual", "ip", "ip (saved)"
++static char here_city[48] = "";
++static bool here_manual = false;
++
++static float acc[3] = {0, 0, 1}, gyr[3] = {0, 0, 0};   // body frame, g and deg/s (bias removed)
++static bool imu_ok = false;
++static uint32_t last_fuse_us = 0;
++static bool raw_print = false;
++
++// The last few readings, for calibration's pairs (a reading and the one
++// ~100 ms before it, with the gyro between them).
++#define HIST 8
++#define PAIR_BACK 5
++static float hist_m[HIST][3], hist_w[HIST][3];
++static uint32_t hist_us[HIST];
++static uint32_t hist_n = 0;
++
++// ---- flash ---------------------------------------------------------------------
++#define CAL_VERSION 1
++static void save_cal(void)
++{
++    prefs.putUChar("calv", CAL_VERSION);
++    prefs.putBytes("cal", &cal, sizeof(cal));
++}
++
++static void load_all(void)
++{
++    cm_magcal_identity(&cal);
++    if (prefs.getUChar("calv", 0) == CAL_VERSION && prefs.getBytesLength("cal") == sizeof(cal)) {
++        prefs.getBytes("cal", &cal, sizeof(cal));
++        if (!cal.valid) cm_magcal_identity(&cal);
++    }
++    if (prefs.getBytesLength("gbias") == sizeof(gbias)) {
++        prefs.getBytes("gbias", gbias, sizeof(gbias));
++        have_gbias = true;
++    }
++    decl_manual = prefs.getFloat("decl", NAN);
++    if (prefs.isKey("man_lat")) {
++        here_lat = prefs.getFloat("man_lat", NAN);
++        here_lon = prefs.getFloat("man_lon", NAN);
++        here_manual = true;
++        snprintf(here_src, sizeof(here_src), "manual");
++    } else if (prefs.isKey("ip_lat")) {
++        here_lat = prefs.getFloat("ip_lat", NAN);
++        here_lon = prefs.getFloat("ip_lon", NAN);
++        prefs.getString("ip_city", here_city, sizeof(here_city));
++        snprintf(here_src, sizeof(here_src), "ip (saved)");
++    }
++}
++
++static void choose_axes(void)
++{
++    if (MAG_AXES_FORCE >= 0) axes_index = MAG_AXES_FORCE;
++    else if (cal.valid && cal.axes >= 0) axes_index = cal.axes;
++    else axes_index = MAG_AXES_DEFAULT;
++}
++
++// ---- IP geolocation (its own task: an HTTP request waits) ---------------------
++static portMUX_TYPE geo_mux = portMUX_INITIALIZER_UNLOCKED;
++static struct { float lat, lon; char city[48]; uint32_t seq; } geo_new = { NAN, NAN, "", 0 };
++static volatile bool geo_kick = false;
++static uint32_t geo_seen = 0;
++
++static bool json_num(const String & s, const char * key, float * out)
++{
++    char k[24];
++    snprintf(k, sizeof(k), "\"%s\":", key);
++    int i = s.indexOf(k);
++    if (i < 0) return false;
++    const char * p = s.c_str() + i + strlen(k);
++    while (*p == ' ') p++;
++    char * end = nullptr;
++    float v = strtof(p, &end);
++    if (end == p) return false;
++    *out = v;
++    return true;
++}
++
++static void json_str(const String & s, const char * key, char * out, size_t len)
++{
++    char k[24];
++    snprintf(k, sizeof(k), "\"%s\":\"", key);
++    int i = s.indexOf(k);
++    if (i < 0) return;
++    i += strlen(k);
++    int j = s.indexOf('"', i);
++    if (j < 0) return;
++    String v = s.substring(i, j);
++    snprintf(out, len, "%s", v.c_str());
++}
++
++static bool geo_fetch(const char * url, const char * latk, const char * lonk, const char * cityk)
++{
++    HTTPClient http;
++    http.setTimeout(8000);
++    http.setConnectTimeout(5000);
++    if (!http.begin(url)) return false;
++    int code = http.GET();
++    bool ok = false;
++    if (code == 200) {
++        String body = http.getString();
++        float lat, lon;
++        if (json_num(body, latk, &lat) && json_num(body, lonk, &lon)
++            && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 && !(lat == 0 && lon == 0)) {
++            char city[48] = "";
++            json_str(body, cityk, city, sizeof(city));
++            portENTER_CRITICAL(&geo_mux);
++            geo_new.lat = lat;
++            geo_new.lon = lon;
++            memcpy(geo_new.city, city, sizeof(city));
++            geo_new.seq++;
++            portEXIT_CRITICAL(&geo_mux);
++            ok = true;
++        }
++    }
++    http.end();
++    return ok;
++}
++
++static void geo_task(void *)
++{
++    uint32_t next = 0;
++    bool was_up = false;
++    for (;;) {
++        bool up = WiFi.status() == WL_CONNECTED;
++        uint32_t now = millis();
++        // A new connection may be a new network somewhere else: look again.
++        if (up && (!was_up || geo_kick || (int32_t)(now - next) >= 0)) {
++            geo_kick = false;
++            bool ok = geo_fetch(GEO_URL_1, "lat", "lon", "city")
++                   || geo_fetch(GEO_URL_2, "latitude", "longitude", "city");
++            next = millis() + (ok ? GEO_REFRESH_MIN * 60000u : GEO_RETRY_S * 1000u);
++            if (!ok) Serial.println("compass: IP geolocation failed, trying again later");
++        }
++        was_up = up;
++        vTaskDelay(pdMS_TO_TICKS(1000));
++    }
++}
++
++// Take what the task found (in the loop: Preferences and Serial stay here).
++static void geo_take(void)
++{
++    if (geo_new.seq == geo_seen) return;
++    float lat, lon;
++    char city[48];
++    portENTER_CRITICAL(&geo_mux);
++    lat = geo_new.lat;
++    lon = geo_new.lon;
++    memcpy(city, geo_new.city, sizeof(city));
++    geo_seen = geo_new.seq;
++    portEXIT_CRITICAL(&geo_mux);
++    Serial.printf("compass: IP geolocation says %.4f, %.4f (%s)\n", lat, lon, city);
++    // Saved only when it moved, so flash is not written every half hour.
++    if (!(fabsf(lat - prefs.getFloat("ip_lat", 999)) < 0.01f && fabsf(lon - prefs.getFloat("ip_lon", 999)) < 0.01f)) {
++        prefs.putFloat("ip_lat", lat);
++        prefs.putFloat("ip_lon", lon);
++        prefs.putString("ip_city", city);
++    }
++    if (here_manual) return;
++    here_lat = lat;
++    here_lon = lon;
++    snprintf(here_city, sizeof(here_city), "%s", city);
++    snprintf(here_src, sizeof(here_src), "ip");
++}
++
++// C, for the setup page or anything else that learns the location later
++// (pasted coordinates, a phone's GPS): it overrides IP geolocation until
++// compass_clear_here() is called.
++extern "C" void compass_set_here(float lat, float lon)
++{
++    here_lat = lat;
++    here_lon = lon;
++    here_manual = true;
++    here_city[0] = '\0';
++    snprintf(here_src, sizeof(here_src), "manual");
++    prefs.putFloat("man_lat", lat);
++    prefs.putFloat("man_lon", lon);
++}
++
++extern "C" void compass_clear_here(void)
++{
++    prefs.remove("man_lat");
++    prefs.remove("man_lon");
++    here_manual = false;
++    here_lat = prefs.getFloat("ip_lat", NAN);
++    here_lon = prefs.getFloat("ip_lon", NAN);
++    prefs.getString("ip_city", here_city, sizeof(here_city));
++    snprintf(here_src, sizeof(here_src), isnan(here_lat) ? "none" : "ip (saved)");
++    geo_kick = true;
++}
++
++static float declination(bool * far)
++{
++    if (!isnan(decl_manual)) { if (far) *far = false; return decl_manual; }
++    if (isnan(here_lat)) { if (far) *far = true; return 0.0f; }
++    return cm_declination_estimate(here_lat, here_lon, far);
++}
++
++// ---- IMU -------------------------------------------------------------------------
++static void read_imu(void)
++{
++    imu_ok = per_IMU_ok();
++    if (!imu_ok) return;
++    int16_t r[3];
++    float v[3];
++    if (per_IMU.readAccelRaw(r[0], r[1], r[2])) {
++        float k = per_IMU.getAccelScale();
++        v[0] = r[0] * k; v[1] = r[1] * k; v[2] = r[2] * k;
++        acc[0] = IMU_MAP_X(v); acc[1] = IMU_MAP_Y(v); acc[2] = IMU_MAP_Z(v);
++    }
++    if (per_IMU.readGyroRaw(r[0], r[1], r[2])) {
++        float k = per_IMU.getGyroScale();
++        v[0] = r[0] * k; v[1] = r[1] * k; v[2] = r[2] * k;
++        float g[3] = { IMU_MAP_X(v), IMU_MAP_Y(v), IMU_MAP_Z(v) };
++        for (int i = 0; i < 3; i++) gyr[i] = g[i] - gbias[i];
++    }
++}
++
++// The gyro's bias: whenever the compass lies still for 2 s, what the gyro reads
++// then is its bias. Kept in flash when it has moved enough to matter.
++static struct { float sum[3]; int n; uint32_t since; bool force; } still = { {0, 0, 0}, 0, 0, false };
++static uint32_t gbias_saved_at = 0;
++
++static void track_gyro_bias(void)
++{
++    if (!imu_ok) return;
++    float an = sqrtf(acc[0] * acc[0] + acc[1] * acc[1] + acc[2] * acc[2]);
++    bool calm = fabsf(an - 1.0f) < 0.05f && fabsf(gyr[0]) < 4.0f && fabsf(gyr[1]) < 4.0f && fabsf(gyr[2]) < 4.0f;
++    if (!have_gbias) calm = fabsf(an - 1.0f) < 0.05f;   // no bias yet: it may be large
++    uint32_t now = millis();
++    if (!calm) { still.n = 0; still.since = now; for (int i = 0; i < 3; i++) still.sum[i] = 0; return; }
++    for (int i = 0; i < 3; i++) still.sum[i] += gyr[i] + gbias[i];   // the raw reading
++    still.n++;
++    if ((uint32_t)(now - still.since) < 2000 || still.n < 50) return;
++    float m[3], change = 0;
++    for (int i = 0; i < 3; i++) {
++        m[i] = still.sum[i] / still.n;
++        change = fmaxf(change, fabsf(m[i] - gbias[i]));
++    }
++    // A still spell whose mean is far off the bias it had was not still (a slow turn).
++    if (have_gbias && change > 3.0f && !still.force) { still.n = 0; still.since = now; return; }
++    float k = (have_gbias && !still.force) ? 0.3f : 1.0f;
++    for (int i = 0; i < 3; i++) gbias[i] += (m[i] - gbias[i]) * k;
++    if (!have_gbias || still.force) Serial.printf("compass: gyro bias %.2f %.2f %.2f deg/s\n", gbias[0], gbias[1], gbias[2]);
++    have_gbias = true;
++    still.force = false;
++    still.n = 0;
++    still.since = now;
++    for (int i = 0; i < 3; i++) still.sum[i] = 0;
++    if (change > 0.3f && (gbias_saved_at == 0 || (uint32_t)(now - gbias_saved_at) > 600000u)) {
++        prefs.putBytes("gbias", gbias, sizeof(gbias));
++        gbias_saved_at = now;
++    }
++}
++
++// ---- calibration -----------------------------------------------------------------
++enum { CAL_IDLE, CAL_RUN, CAL_SHOW };
++static uint8_t cal_state = CAL_IDLE;
++static cm_calrun_t run;
++static cm_calsample_t * run_buf = nullptr;
++static uint32_t cal_started = 0, cal_shown_at = 0, cal_show_ms = 0;
++static bool auto_cal_done = false;
++
++static lv_obj_t * cal_panel = nullptr;
++static lv_obj_t * cal_arc = nullptr;
++static lv_obj_t * cal_title = nullptr;
++static lv_obj_t * cal_body = nullptr;
++
++static void cal_ui_close(void)
++{
++    if (cal_panel) lv_obj_delete(cal_panel);
++    cal_panel = cal_arc = cal_title = cal_body = nullptr;
++}
++
++static void cal_stop(void);
++
++static void cal_panel_event(lv_event_t * e)
++{
++    lv_event_code_t code = lv_event_get_code(e);
++    if (code == LV_EVENT_LONG_PRESSED && cal_state == CAL_RUN) { cal_stop(); Serial.println("compass: calibration cancelled"); }
++    else if (code == LV_EVENT_CLICKED && cal_state == CAL_SHOW) { cal_state = CAL_IDLE; cal_ui_close(); }
++}
++
++static void cal_ui_open(void)
++{
++    cal_ui_close();
++    cal_panel = lv_obj_create(lv_layer_top());
++    lv_obj_remove_style_all(cal_panel);
++    lv_obj_set_size(cal_panel, LV_PCT(100), LV_PCT(100));
++    lv_obj_set_style_bg_color(cal_panel, lv_color_hex(0x000000), 0);
++    lv_obj_set_style_bg_opa(cal_panel, 215, 0);
++    lv_obj_set_style_radius(cal_panel, LV_RADIUS_CIRCLE, 0);
++    lv_obj_add_flag(cal_panel, LV_OBJ_FLAG_CLICKABLE);   // touches stop here
++    lv_obj_remove_flag(cal_panel, LV_OBJ_FLAG_SCROLLABLE);
++    lv_obj_add_event_cb(cal_panel, cal_panel_event, LV_EVENT_ALL, NULL);
++
++    cal_arc = lv_arc_create(cal_panel);
++    lv_obj_set_size(cal_arc, 400, 400);
++    lv_obj_center(cal_arc);
++    lv_arc_set_rotation(cal_arc, 270);
++    lv_arc_set_bg_angles(cal_arc, 0, 360);
++    lv_arc_set_range(cal_arc, 0, 100);
++    lv_arc_set_value(cal_arc, 0);
++    lv_obj_remove_style(cal_arc, NULL, LV_PART_KNOB);
++    lv_obj_remove_flag(cal_arc, LV_OBJ_FLAG_CLICKABLE);
++    lv_obj_set_style_arc_width(cal_arc, 14, LV_PART_MAIN);
++    lv_obj_set_style_arc_width(cal_arc, 14, LV_PART_INDICATOR);
++    lv_obj_set_style_arc_color(cal_arc, lv_color_hex(0x3A2A1A), LV_PART_MAIN);
++    lv_obj_set_style_arc_color(cal_arc, lv_color_hex(0xEC8209), LV_PART_INDICATOR);
++
++    cal_title = lv_label_create(cal_panel);
++    lv_obj_set_style_text_font(cal_title, &lv_font_montserrat_28, 0);
++    lv_obj_set_style_text_color(cal_title, lv_color_hex(0xFF9000), 0);
++    lv_obj_align(cal_title, LV_ALIGN_CENTER, 0, -70);
++    lv_label_set_text(cal_title, "Calibrating");
++
++    cal_body = lv_label_create(cal_panel);
++    lv_obj_set_width(cal_body, 300);
++    lv_label_set_long_mode(cal_body, LV_LABEL_LONG_WRAP);
++    lv_obj_set_style_text_align(cal_body, LV_TEXT_ALIGN_CENTER, 0);
++    lv_obj_set_style_text_font(cal_body, &lv_font_montserrat_28, 0);
++    lv_obj_set_style_text_color(cal_body, lv_color_hex(0xFFFFFF), 0);
++    lv_obj_align(cal_body, LV_ALIGN_CENTER, 0, 30);
++    lv_label_set_text(cal_body, "Turn me slowly\nevery which way");
++}
++
++static void cal_show(const char * title, const char * body, uint32_t ms)
++{
++    cal_state = CAL_SHOW;
++    cal_shown_at = millis();
++    cal_show_ms = ms;
++    if (!cal_panel) cal_ui_open();
++    lv_label_set_text(cal_title, title);
++    lv_label_set_text(cal_body, body);
++}
++
++static void cal_free(void)
++{
++    if (run_buf) free(run_buf);
++    run_buf = nullptr;
++}
++
++static void cal_start(void)
++{
++    if (!mag.ok()) { Serial.println("compass: no magnetometer, nothing to calibrate"); return; }
++    cal_free();
++    size_t bytes = sizeof(cm_calsample_t) * CAL_MAX_SAMPLES;
++    run_buf = (cm_calsample_t *)heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
++    if (!run_buf) run_buf = (cm_calsample_t *)malloc(bytes);
++    if (!run_buf) { Serial.println("compass: no memory to calibrate"); return; }
++    cm_calrun_begin(&run, run_buf, CAL_MAX_SAMPLES);
++    cal_state = CAL_RUN;
++    cal_started = millis();
++    auto_cal_done = true;
++    cal_ui_open();
++    app_screen_wake();
++    Serial.println("compass: calibrating - turn it slowly through every direction (hold the screen to cancel)");
++}
++
++static void cal_stop(void)
++{
++    cal_state = CAL_IDLE;
++    cal_free();
++    cal_ui_close();
++}
++
++static void cal_finish(void)
++{
++    static char body[96];
++    char why[72];
++    cm_magcal_t out;
++    float cover = cm_calrun_coverage(&run);
++    bool ok = cover >= CAL_MIN_COVER && cm_calrun_solve(&run, &out, why, sizeof(why));
++    if (cover < CAL_MIN_COVER) snprintf(why, sizeof(why), "turn it through more directions");
++    if (!ok) {
++        Serial.printf("compass: calibration failed: %s (%d readings, %.0f%% of directions)\n", why, run.n, cover * 100);
++        snprintf(body, sizeof(body), "%s", why);
++        cal_free();
++        cal_show("Try again", body, 6000);
++        return;
++    }
++    float conf = 0;
++    int ax = imu_ok ? cm_calrun_find_axes(&run, &out, &conf) : -1;
++    char nm[32];
++    if (ax >= 0) Serial.printf("compass: axes found: %s (index %d, %.0fx surer than the next)\n", cm_axes_name(ax, nm, sizeof(nm)), ax, conf);
++    else Serial.println("compass: could not tell the magnetometer's axes from the gyro (turn it faster next time); keeping the ones it had");
++    out.axes = ax >= 0 ? (int8_t)ax : (cal.valid ? cal.axes : (int8_t)-1);
++    if (MAG_AXES_FORCE >= 0 && ax >= 0 && ax != MAG_AXES_FORCE)
++        Serial.printf("compass: note: MAG_AXES_FORCE is %d but the gyro says %d\n", MAG_AXES_FORCE, ax);
++    cal = out;
++    save_cal();
++    choose_axes();
++    cm_fusion_reset(&fus, cal.field);
++    Serial.printf("compass: calibrated: offset %.1f %.1f %.1f uT, scale %.3f %.3f %.3f, field %.1f uT, %.1f%% off a sphere\n",
++                  cal.off[0], cal.off[1], cal.off[2], cal.scale[0], cal.scale[1], cal.scale[2], cal.field, cal.rms * 100);
++    snprintf(body, sizeof(body), "Field %.0f uT\nwithin %.0f%%", cal.field, cal.rms * 100 + 0.5f);
++    cal_free();
++    cal_show("Calibrated", body, 3000);
++}
++
++static void cal_poll(void)
++{
++    uint32_t now = millis();
++    if (cal_state == CAL_SHOW && (uint32_t)(now - cal_shown_at) > cal_show_ms) { cal_state = CAL_IDLE; cal_ui_close(); }
++    if (cal_state != CAL_RUN) return;
++    static uint32_t ui_at = 0, wake_at = 0;
++    if ((uint32_t)(now - wake_at) > 2000) { app_screen_wake(); wake_at = now; }
++    float cover = cm_calrun_coverage(&run);
++    uint32_t secs = (now - cal_started) / 1000;
++    if ((uint32_t)(now - ui_at) > 200 && cal_arc) {
++        ui_at = now;
++        int pct = (int)(cover / CAL_DONE_COVER * 100);
++        lv_arc_set_value(cal_arc, pct > 100 ? 100 : pct);
++    }
++    bool enough = cover >= CAL_DONE_COVER && run.n >= 120 && secs >= CAL_MIN_S;
++    if (enough || secs >= CAL_MAX_S || run.n >= run.cap) cal_finish();
++}
++
++// A magnetometer reading, raw, with the gyro: into calibration's pairs.
++static void cal_feed(const float m[3])
++{
++    uint32_t us = micros();
++    uint32_t k = hist_n % HIST;
++    memcpy(hist_m[k], m, sizeof(hist_m[k]));
++    memcpy(hist_w[k], gyr, sizeof(hist_w[k]));
++    hist_us[k] = us;
++    hist_n++;
++    if (cal_state != CAL_RUN) return;
++    if (hist_n > PAIR_BACK && imu_ok) {
++        uint32_t b = (hist_n - 1 - PAIR_BACK) % HIST;
++        float w[3] = {0, 0, 0};
++        for (uint32_t j = 0; j < PAIR_BACK; j++) {   // the gyro over the gap
++            uint32_t q = (hist_n - 1 - j) % HIST;
++            for (int i = 0; i < 3; i++) w[i] += hist_w[q][i] / PAIR_BACK;
++        }
++        cm_calrun_add(&run, m, hist_m[b], w, (us - hist_us[b]) * 1e-6f);
++    } else {
++        cm_calrun_add(&run, m, nullptr, nullptr, 0);
++    }
++}
++
++// ---- the needle ------------------------------------------------------------------
++static float needle_deg = NAN;
++
++static void update_needle(void)
++{
++    if (!fus.have_heading || !ui_temp_slider) return;
++    float true_heading = fus.heading + declination(nullptr);
++    float target = isnan(here_lat) ? 0.0f   // nowhere known: point at true north
++                                   : cm_bearing_deg(here_lat, here_lon, HOME_LAT, HOME_LON);
++    needle_deg = cm_wrap360(NEEDLE_SIGN * (target - true_heading));
++    int32_t v = (int32_t)lroundf(needle_deg) % 360;
++    if (lv_slider_get_value(ui_temp_slider) != v) lv_slider_set_value(ui_temp_slider, v, LV_ANIM_OFF);
++}
++
++// ---- serial ------------------------------------------------------------------------
++static void print_status(void)
++{
++    bool far;
++    float d = declination(&far);
++    char nm[32];
++    Serial.printf("compass: magnetometer %s (%lu I2C errors), IMU %s\n", mag.ok() ? "ok" : "MISSING",
++                  (unsigned long)mag.errors(), imu_ok ? "ok" : "MISSING");
++    Serial.printf("  calibration %s, field %.1f uT, axes %s (index %d%s)\n", cal.valid ? "yes" : "NO",
++                  cal.field, cm_axes_name(axes_index, nm, sizeof(nm)), axes_index,
++                  MAG_AXES_FORCE >= 0 ? ", forced" : (cal.valid && cal.axes >= 0 ? ", found" : ", default"));
++    Serial.printf("  gyro bias %.2f %.2f %.2f deg/s%s\n", gbias[0], gbias[1], gbias[2], have_gbias ? "" : " (not measured yet)");
++    Serial.printf("  here %.4f, %.4f (%s%s%s)\n", here_lat, here_lon, here_src, here_city[0] ? ", " : "", here_city);
++    if (!isnan(here_lat))
++        Serial.printf("  home %s is %.0f km away, bearing %.1f deg true\n", HOME_NAME,
++                      cm_distance_km(here_lat, here_lon, HOME_LAT, HOME_LON), cm_bearing_deg(here_lat, here_lon, HOME_LAT, HOME_LON));
++    Serial.printf("  declination %.1f deg (%s)\n", d, !isnan(decl_manual) ? "set" : (far ? "table, far from any place in it - set it" : "table"));
++    Serial.printf("  heading %.1f magnetic, tilt %.0f deg, field trusted %.0f%%, needle %.1f\n",
++                  fus.heading, fus.tilt, fus.trust * 100, needle_deg);
++}
++
++static void serial_poll(void)
++{
++    static char line[64];
++    static uint8_t len = 0;
++    while (Serial.available()) {
++        int c = Serial.read();
++        if (c == '\r') continue;
++        if (c != '\n') { if (len < sizeof(line) - 1) line[len++] = (char)c; continue; }
++        line[len] = '\0';
++        len = 0;
++        float a, b;
++        if (!strcmp(line, "status")) print_status();
++        else if (!strcmp(line, "cal")) cal_start();
++        else if (!strcmp(line, "cal clear")) {
++            cm_magcal_identity(&cal); save_cal(); choose_axes(); cm_fusion_reset(&fus, 0);
++            Serial.println("compass: calibration forgotten");
++        }
++        else if (!strcmp(line, "raw")) raw_print = !raw_print;
++        else if (!strcmp(line, "gyro")) { still.force = true; Serial.println("compass: keep it still for 2 s"); }
++        else if (!strcmp(line, "geo")) { geo_kick = true; Serial.println("compass: looking up IP geolocation"); }
++        else if (!strcmp(line, "here ip")) { compass_clear_here(); Serial.println("compass: using IP geolocation"); }
++        else if (sscanf(line, "here %f %f", &a, &b) == 2) { compass_set_here(a, b); print_status(); }
++        else if (!strcmp(line, "decl auto")) { decl_manual = NAN; prefs.remove("decl"); print_status(); }
++        else if (sscanf(line, "decl %f", &a) == 1) { decl_manual = a; prefs.putFloat("decl", a); print_status(); }
++        else if (line[0]) Serial.println("compass: status | cal | cal clear | raw | gyro | geo | here <lat> <lon> | here ip | decl <deg> | decl auto");
++    }
++}
++
++// ---- setup and loop ---------------------------------------------------------------
++static lv_obj_t * hooked_screen = nullptr;
++
++static void compass_screen_event(lv_event_t * e)
++{
++    if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED && cal_state == CAL_IDLE) cal_start();
++}
++
++void compass_setup(void)
++{
++    prefs.begin("compass", false);
++    load_all();
++    choose_axes();
++    cm_fusion_reset(&fus, cal.valid ? cal.field : 0.0f);
++    if (mag.begin(Wire, MAG_I2C_ADDR)) {
++        mag.setInterval(MAG_INTERVAL_MS);
++        Serial.println("compass: MMC5983MA found at 0x30");
++    } else {
++        Serial.println("compass: MMC5983MA not answering at 0x30 - check the daughterboard's SDA/SCL/3V3");
++    }
++    if (!cal.valid) Serial.println("compass: not calibrated yet - hold the compass screen, or type cal");
++    if (ui_temp_slider) lv_obj_add_flag(ui_temp_slider, LV_OBJ_FLAG_HIDDEN);   // the needle is ours now
++    xTaskCreatePinnedToCore(geo_task, "compass_geo", 6144, NULL, 1, NULL, 0);
++    print_status();
++}
++
++void compass_loop(void)
++{
++    serial_poll();
++    geo_take();
++
++    if (ui_compass && ui_compass != hooked_screen) {
++        lv_obj_add_event_cb(ui_compass, compass_screen_event, LV_EVENT_LONG_PRESSED, NULL);
++        hooked_screen = ui_compass;
++    }
++
++    if (mag.poll()) {
++        read_imu();
++        track_gyro_bias();
++        const float * raw = mag.field();
++        cal_feed(raw);
++
++        float c[3], m[3];
++        cm_magcal_apply(&cal, raw, c);
++        cm_axes_t ax = cm_axes_from_index(axes_index);
++        cm_axes_apply(&ax, c, m);
++
++        uint32_t us = micros();
++        float dt = last_fuse_us ? (us - last_fuse_us) * 1e-6f : MAG_INTERVAL_MS * 1e-3f;
++        last_fuse_us = us;
++        static const float flat[3] = {0, 0, 1};
++        // Uncalibrated, the heading is wrong but still moves: better than a frozen needle.
++        cm_fusion_update(&fus, imu_ok ? acc : flat, (imu_ok && have_gbias) ? gyr : nullptr, m, dt);
++        update_needle();
++
++        static uint32_t raw_at = 0;
++        if (raw_print && (uint32_t)(millis() - raw_at) >= 100) {
++            raw_at = millis();
++            Serial.printf("acc %6.3f %6.3f %6.3f  gyr %7.2f %7.2f %7.2f  mag %7.2f %7.2f %7.2f  body %7.2f %7.2f %7.2f  hdg %6.1f\n",
++                          acc[0], acc[1], acc[2], gyr[0], gyr[1], gyr[2], raw[0], raw[1], raw[2], m[0], m[1], m[2], fus.heading);
++        }
++    }
++
++    cal_poll();
++
++    // First time on the compass screen with no calibration: calibrate.
++    static uint32_t on_compass_since = 0;
++    if (ui_compass && lv_screen_active() == ui_compass) {
++        if (!on_compass_since) on_compass_since = millis();
++        if (!cal.valid && !auto_cal_done && mag.ok() && cal_state == CAL_IDLE && millis() - on_compass_since > 1500) cal_start();
++    } else {
++        on_compass_since = 0;
++    }
++}
++
++// The sketch's hooks (compass.ino calls them; lw_user.cpp's empty ones give way).
++void user_setup(void) { compass_setup(); }
++void user_loop(void) { compass_loop(); }
+diff --git a/ui_demo/compass/mag_mmc5983ma.cpp b/ui_demo/compass/mag_mmc5983ma.cpp
+new file mode 100644
+index 0000000..51c78c6
+--- /dev/null
++++ b/ui_demo/compass/mag_mmc5983ma.cpp
+@@ -0,0 +1,147 @@
++// mag_mmc5983ma.cpp - see mag_mmc5983ma.h.
++// Register map from the MEMSIC MMC5983MA datasheet (Rev A).
++// Not part of any LCD Wizard export: an export never overwrites this file.
++
++#include "mag_mmc5983ma.h"
++
++#define REG_XOUT0     0x00   // 0x00..0x05: X, Y, Z bits 17..2; 0x06: the two low bits of each
++#define REG_STATUS    0x08   // bit 0: magnetic reading done (write 1 to clear)
++#define REG_CTRL0     0x09   // bit 0 TM_M (take a reading), bit 3 SET, bit 4 RESET
++#define REG_CTRL1     0x0A   // bits 1..0 bandwidth, bit 7 software reset
++#define REG_CTRL2     0x0B   // continuous mode (off here)
++#define REG_PRODUCT   0x2F   // reads 0x30
++
++#define CTRL0_TM_M    0x01
++#define CTRL0_SET     0x08
++#define CTRL0_RESET   0x10
++#define CTRL1_SW_RST  0x80
++#define CTRL1_BW_100  0x00   // 8 ms a reading, the least noisy
++
++#define SETTLE_US     1000u  // after a SET or RESET pulse
++#define MEAS_TIMEOUT_US 40000u
++#define BRIDGE_EVERY_MS 1000u
++
++#define COUNTS_ZERO   131072.0f
++#define COUNTS_PER_UT 163.84f   // 16384 counts per gauss, 100 uT per gauss
++
++bool MMC5983MA::write(uint8_t reg, uint8_t val)
++{
++    wire_->beginTransmission(addr_);
++    wire_->write(reg);
++    wire_->write(val);
++    return wire_->endTransmission() == 0;
++}
++
++bool MMC5983MA::read(uint8_t reg, uint8_t * buf, uint8_t n)
++{
++    wire_->beginTransmission(addr_);
++    wire_->write(reg);
++    if (wire_->endTransmission(false) != 0) return false;
++    if (wire_->requestFrom(addr_, n) != n) return false;
++    for (uint8_t i = 0; i < n; i++) buf[i] = (uint8_t)wire_->read();
++    return true;
++}
++
++bool MMC5983MA::begin(TwoWire & wire, uint8_t addr)
++{
++    wire_ = &wire;
++    addr_ = addr;
++    present_ = false;
++    step_ = IDLE;
++    haveBridge_ = false;
++    if (!write(REG_CTRL1, CTRL1_SW_RST)) return false;
++    delay(15);   // the chip reloads its trim after a reset
++    uint8_t id = 0;
++    if (!read(REG_PRODUCT, &id, 1) || id != 0x30) {
++        Serial.printf("MMC5983MA: product ID 0x%02X, expected 0x30\n", id);
++        return false;
++    }
++    if (!write(REG_CTRL1, CTRL1_BW_100) || !write(REG_CTRL2, 0x00)) return false;
++    present_ = true;
++    return true;
++}
++
++bool MMC5983MA::readField(float out[3])
++{
++    uint8_t b[7];
++    if (!read(REG_XOUT0, b, 7)) return false;
++    uint32_t x = ((uint32_t)b[0] << 10) | ((uint32_t)b[1] << 2) | ((b[6] >> 6) & 3);
++    uint32_t y = ((uint32_t)b[2] << 10) | ((uint32_t)b[3] << 2) | ((b[6] >> 4) & 3);
++    uint32_t z = ((uint32_t)b[4] << 10) | ((uint32_t)b[5] << 2) | ((b[6] >> 2) & 3);
++    out[0] = ((float)x - COUNTS_ZERO) / COUNTS_PER_UT;
++    out[1] = ((float)y - COUNTS_ZERO) / COUNTS_PER_UT;
++    out[2] = ((float)z - COUNTS_ZERO) / COUNTS_PER_UT;
++    return true;
++}
++
++bool MMC5983MA::done()
++{
++    uint8_t s = 0;
++    return read(REG_STATUS, &s, 1) && (s & 0x01);
++}
++
++bool MMC5983MA::poll()
++{
++    if (!present_) return false;
++    uint32_t us = micros();
++    uint32_t since = us - stepAt_;
++    bool fail = false, fresh = false;
++
++    switch (step_) {
++    case IDLE: {
++        uint32_t ms = millis();
++        if ((uint32_t)(ms - lastStart_) < interval_) break;
++        lastStart_ = ms;
++        bool bridge = !haveBridge_ || (uint32_t)(ms - lastBridge_) >= BRIDGE_EVERY_MS;
++        fail = !write(REG_CTRL0, CTRL0_SET);
++        step_ = bridge ? SET_SETTLE : NORM_SETTLE;
++        stepAt_ = us;
++        break;
++    }
++    case SET_SETTLE:
++    case RESET_SETTLE:
++    case NORM_SETTLE:
++        if (since < SETTLE_US) break;
++        fail = !write(REG_STATUS, 0x01) || !write(REG_CTRL0, CTRL0_TM_M);
++        step_ = (Step)(step_ + 1);
++        stepAt_ = us;
++        break;
++    case SET_MEAS:
++        if (!done()) { fail = since > MEAS_TIMEOUT_US; break; }
++        fail = !readField(set_) || !write(REG_CTRL0, CTRL0_RESET);
++        step_ = RESET_SETTLE;
++        stepAt_ = us;
++        break;
++    case RESET_MEAS: {
++        if (!done()) { fail = since > MEAS_TIMEOUT_US; break; }
++        float r[3];
++        if (!readField(r)) { fail = true; break; }
++        // After SET a reading is +H + offset, after RESET -H + offset.
++        for (int i = 0; i < 3; i++) {
++            bridge_[i] = 0.5f * (set_[i] + r[i]);
++            field_[i] = 0.5f * (set_[i] - r[i]);
++        }
++        haveBridge_ = true;
++        lastBridge_ = millis();
++        at_ = lastBridge_;
++        step_ = IDLE;
++        fresh = true;
++        break;
++    }
++    case NORM_MEAS: {
++        if (!done()) { fail = since > MEAS_TIMEOUT_US; break; }
++        float f[3];
++        if (!readField(f)) { fail = true; break; }
++        for (int i = 0; i < 3; i++) field_[i] = f[i] - bridge_[i];
++        at_ = millis();
++        step_ = IDLE;
++        fresh = true;
++        break;
++    }
++    }
++    if (fail) {
++        errors_++;
++        step_ = IDLE;
++    }
++    return fresh;
++}
+diff --git a/ui_demo/compass/mag_mmc5983ma.h b/ui_demo/compass/mag_mmc5983ma.h
+new file mode 100644
+index 0000000..ac3b0e8
+--- /dev/null
++++ b/ui_demo/compass/mag_mmc5983ma.h
+@@ -0,0 +1,55 @@
++// mag_mmc5983ma.h - MEMSIC MMC5983MA magnetometer on I2C, read without waiting.
++//
++// Every reading is taken after a SET pulse; every so often a SET/RESET pair
++// measures the sensor's own bridge offset (which drifts with temperature) and
++// it is taken off every reading after it. INT is not used: the status register
++// says when a reading is done.
++// Not part of any LCD Wizard export: an export never overwrites this file.
++
++#pragma once
++
++#include <Arduino.h>
++#include <Wire.h>
++
++class MMC5983MA {
++public:
++    static const uint8_t ADDR = 0x30;
++
++    // Reset the chip and check it is there. Blocks ~15 ms.
++    bool begin(TwoWire & wire = Wire, uint8_t addr = ADDR);
++    bool ok() const { return present_; }
++
++    // Call often (every pass of loop()). Returns true when a new reading is ready.
++    bool poll();
++
++    // The last reading, microtesla, in the chip's own axes, bridge offset removed.
++    const float * field() const { return field_; }
++    uint32_t readingAt() const { return at_; }   // millis() of the last reading
++    float bridgeOffset(int axis) const { return bridge_[axis]; }
++
++    void setInterval(uint16_t ms) { interval_ = ms; }   // between readings (>= 10)
++    uint32_t errors() const { return errors_; }
++
++private:
++    enum Step : uint8_t { IDLE, SET_SETTLE, SET_MEAS, RESET_SETTLE, RESET_MEAS, NORM_SETTLE, NORM_MEAS };
++
++    bool write(uint8_t reg, uint8_t val);
++    bool read(uint8_t reg, uint8_t * buf, uint8_t n);
++    bool readField(float out[3]);   // raw, uT, offset not removed
++    bool done();
++
++    TwoWire * wire_ = nullptr;
++    uint8_t addr_ = ADDR;
++    bool present_ = false;
++    Step step_ = IDLE;
++    uint32_t stepAt_ = 0;     // micros() when the step began
++    uint32_t lastStart_ = 0;  // millis() when the last reading began
++    uint32_t lastBridge_ = 0; // millis() of the last offset measurement
++    uint16_t interval_ = 20;
++    float set_[3] = {0, 0, 0};
++    float bridge_[3] = {0, 0, 0};
++    bool haveBridge_ = false;
++    float field_[3] = {0, 0, 0};
++    uint32_t at_ = 0;
++    uint32_t errors_ = 0;
++};
+-- 
+2.43.0
+
