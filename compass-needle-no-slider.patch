@@ -1,0 +1,96 @@
+From ed540d9e022b7ac9a010f87cc473660769c4408c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 21:44:29 -0500
+Subject: [PATCH] compass: turn the needle shapes directly now the test slider
+ is gone
+
+---
+ ui_demo/compass/COMPASS.md       |  6 +++---
+ ui_demo/compass/compass_config.h |  7 ++++---
+ ui_demo/compass/compass_user.cpp | 15 +++++++++++----
+ 3 files changed, 18 insertions(+), 10 deletions(-)
+
+diff --git a/ui_demo/compass/COMPASS.md b/ui_demo/compass/COMPASS.md
+index 00da398..dfb977f 100644
+--- a/ui_demo/compass/COMPASS.md
++++ b/ui_demo/compass/COMPASS.md
+@@ -65,9 +65,9 @@ location now), `here <lat> <lon>` / `here ip`, `decl <deg>` / `decl auto`.
+ 
+ ## Notes
+ 
+-- The needle shapes are still driven by `ui_temp_slider`, as the designer binds them. The firmware
+-  hides that slider and sets it. If you remove the slider in LCD Wizard, rebind the needles
+-  to a variable and set that variable instead.
++- The needle is the three shapes `ui_needle`, `ui_needle1` and `ui_needle_highlight` on the
++  compass screen; `compass_user.cpp` turns them with `ui_shape_set_rotation()`. If you
++  rename them in LCD Wizard, rename them in `set_needle_rotation()` too.
+ - The designer's `latitude` / `longitude` variables (Toronto, with the longitude
+   typed as `79.3832`, which is missing its minus sign) are not used for the needle. Home comes
+   from `compass_config.h`.
+diff --git a/ui_demo/compass/compass_config.h b/ui_demo/compass/compass_config.h
+index 928c257..14d7f9f 100644
+--- a/ui_demo/compass/compass_config.h
++++ b/ui_demo/compass/compass_config.h
+@@ -45,9 +45,10 @@
+ #define IMU_MAP_Z(v)  ( (v)[2])
+ 
+ // ---- the needle ---------------------------------------------------------------
+-// The needle shapes on the compass screen are turned by ui_temp_slider (0..360,
+-// clockwise). 1 turns them clockwise for a bearing clockwise of where the top
+-// of the screen faces; -1 if your needle turns the other way.
++// The needle shapes on the compass screen (ui_needle, ui_needle1,
++// ui_needle_highlight) are turned from compass_user.cpp. 1 turns them
++// clockwise for a bearing clockwise of where the top of the screen faces;
++// -1 if your needle turns the other way.
+ #define NEEDLE_SIGN      1
+ 
+ // ---- calibration ----------------------------------------------------------------
+diff --git a/ui_demo/compass/compass_user.cpp b/ui_demo/compass/compass_user.cpp
+index cca3cac..136fc4a 100644
+--- a/ui_demo/compass/compass_user.cpp
++++ b/ui_demo/compass/compass_user.cpp
+@@ -24,6 +24,7 @@
+ #include <HTTPClient.h>
+ #include <Preferences.h>
+ #include "src/ui/ui.h"
++#include "src/ui/lw_parts.h"   // ui_shape_set_rotation(): the needle shapes
+ #include "app_logic.h"
+ #include "hardware.h"
+ #include "compass_config.h"
+@@ -487,15 +488,22 @@ static void cal_feed(const float m[3])
+ // ---- the needle ------------------------------------------------------------------
+ static float needle_deg = NAN;
+ 
++// The three shapes that make the needle, turned together (tenths of a degree,
++// clockwise; ui_shape_set_rotation() redraws only when the angle changes).
++static void set_needle_rotation(int32_t tenths)
++{
++    lv_obj_t * parts[] = { ui_needle, ui_needle1, ui_needle_highlight };
++    for (lv_obj_t * o : parts) if (o) ui_shape_set_rotation(o, tenths);
++}
++
+ static void update_needle(void)
+ {
+-    if (!fus.have_heading || !ui_temp_slider) return;
++    if (!fus.have_heading) return;
+     float true_heading = fus.heading + declination(nullptr);
+     float target = isnan(here_lat) ? 0.0f   // nowhere known: point at true north
+                                    : cm_bearing_deg(here_lat, here_lon, HOME_LAT, HOME_LON);
+     needle_deg = cm_wrap360(NEEDLE_SIGN * (target - true_heading));
+-    int32_t v = (int32_t)lroundf(needle_deg) % 360;
+-    if (lv_slider_get_value(ui_temp_slider) != v) lv_slider_set_value(ui_temp_slider, v, LV_ANIM_OFF);
++    set_needle_rotation((int32_t)lroundf(needle_deg * 10.0f) % 3600);
+ }
+ 
+ // ---- serial ------------------------------------------------------------------------
+@@ -568,7 +576,6 @@ void compass_setup(void)
+         Serial.println("compass: MMC5983MA not answering at 0x30 - check the daughterboard's SDA/SCL/3V3");
+     }
+     if (!cal.valid) Serial.println("compass: not calibrated yet - hold the compass screen, or type cal");
+-    if (ui_temp_slider) lv_obj_add_flag(ui_temp_slider, LV_OBJ_FLAG_HIDDEN);   // the needle is ours now
+     xTaskCreatePinnedToCore(geo_task, "compass_geo", 6144, NULL, 1, NULL, 0);
+     print_status();
+ }
+-- 
+2.43.0
+
