@@ -24,6 +24,7 @@
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include "src/ui/ui.h"
+#include "src/ui/lw_parts.h"   // ui_shape_set_rotation(): the needle shapes
 #include "app_logic.h"
 #include "hardware.h"
 #include "compass_config.h"
@@ -487,15 +488,22 @@ static void cal_feed(const float m[3])
 // ---- the needle ------------------------------------------------------------------
 static float needle_deg = NAN;
 
+// The three shapes that make the needle, turned together (tenths of a degree,
+// clockwise; ui_shape_set_rotation() redraws only when the angle changes).
+static void set_needle_rotation(int32_t tenths)
+{
+    lv_obj_t * parts[] = { ui_needle, ui_needle1, ui_needle_highlight };
+    for (lv_obj_t * o : parts) if (o) ui_shape_set_rotation(o, tenths);
+}
+
 static void update_needle(void)
 {
-    if (!fus.have_heading || !ui_temp_slider) return;
+    if (!fus.have_heading) return;
     float true_heading = fus.heading + declination(nullptr);
     float target = isnan(here_lat) ? 0.0f   // nowhere known: point at true north
                                    : cm_bearing_deg(here_lat, here_lon, HOME_LAT, HOME_LON);
     needle_deg = cm_wrap360(NEEDLE_SIGN * (target - true_heading));
-    int32_t v = (int32_t)lroundf(needle_deg) % 360;
-    if (lv_slider_get_value(ui_temp_slider) != v) lv_slider_set_value(ui_temp_slider, v, LV_ANIM_OFF);
+    set_needle_rotation((int32_t)lroundf(needle_deg * 10.0f) % 3600);
 }
 
 // ---- serial ------------------------------------------------------------------------
@@ -568,7 +576,6 @@ void compass_setup(void)
         Serial.println("compass: MMC5983MA not answering at 0x30 - check the daughterboard's SDA/SCL/3V3");
     }
     if (!cal.valid) Serial.println("compass: not calibrated yet - hold the compass screen, or type cal");
-    if (ui_temp_slider) lv_obj_add_flag(ui_temp_slider, LV_OBJ_FLAG_HIDDEN);   // the needle is ours now
     xTaskCreatePinnedToCore(geo_task, "compass_geo", 6144, NULL, 1, NULL, 0);
     print_status();
 }

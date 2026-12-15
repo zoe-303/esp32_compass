@@ -45,9 +45,10 @@
 #define IMU_MAP_Z(v)  ( (v)[2])
 
 // ---- the needle ---------------------------------------------------------------
-// The needle shapes on the compass screen are turned by ui_temp_slider (0..360,
-// clockwise). 1 turns them clockwise for a bearing clockwise of where the top
-// of the screen faces; -1 if your needle turns the other way.
+// The needle shapes on the compass screen (ui_needle, ui_needle1,
+// ui_needle_highlight) are turned from compass_user.cpp. 1 turns them
+// clockwise for a bearing clockwise of where the top of the screen faces;
+// -1 if your needle turns the other way.
 #define NEEDLE_SIGN      1
 
 // ---- calibration ----------------------------------------------------------------

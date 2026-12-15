@@ -65,9 +65,9 @@ location now), `here <lat> <lon>` / `here ip`, `decl <deg>` / `decl auto`.
 
 ## Notes
 
-- The needle shapes are still driven by `ui_temp_slider`, as the designer binds them. The firmware
-  hides that slider and sets it. If you remove the slider in LCD Wizard, rebind the needles
-  to a variable and set that variable instead.
+- The needle is the three shapes `ui_needle`, `ui_needle1` and `ui_needle_highlight` on the
+  compass screen; `compass_user.cpp` turns them with `ui_shape_set_rotation()`. If you
+  rename them in LCD Wizard, rename them in `set_needle_rotation()` too.
 - The designer's `latitude` / `longitude` variables (Toronto, with the longitude
   typed as `79.3832`, which is missing its minus sign) are not used for the needle. Home comes
   from `compass_config.h`.
