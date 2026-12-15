@@ -91,16 +91,5 @@ void ui_compass_screen_init(void)
     lv_obj_remove_flag(ui_needle_highlight, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_bg_color(ui_needle_highlight, lv_color_hex(0x9E4B1B), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_temp_slider = lv_slider_create(ui_compass);
-    lv_obj_set_width(ui_temp_slider, 264);
-    lv_obj_set_height(ui_temp_slider, 32);
-    lv_obj_set_x(ui_temp_slider, 101);
-    lv_obj_set_y(ui_temp_slider, 387);
-    lv_slider_set_range(ui_temp_slider, 0, 360);
-    lv_slider_set_mode(ui_temp_slider, LV_SLIDER_MODE_NORMAL);
-    lv_slider_set_value(ui_temp_slider, 50, LV_ANIM_OFF);
-    lv_obj_remove_flag(ui_temp_slider, LV_OBJ_FLAG_GESTURE_BUBBLE);
-    lv_obj_set_style_bg_image_src(ui_temp_slider, NULL, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
     lv_obj_add_event_cb(ui_compass, ui_event_compass, LV_EVENT_ALL, NULL);
 }

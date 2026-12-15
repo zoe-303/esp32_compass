@@ -396,27 +396,6 @@ void bindings_apply(void)
 {
     char buf[64];   // a number and the longest prefix and postfix
     (void)buf;
-    if (ui_needle != NULL && ui_temp_slider != NULL) {
-        {
-            int32_t rot = (int32_t)lroundf(_lw_clampf((float)lv_slider_get_value(ui_temp_slider), -36000.0f, 36000.0f) * 10.0f) % 3600;
-            if (rot < 0) rot += 3600;
-            if (ui_shape_get_rotation(ui_needle) != rot) ui_shape_set_rotation(ui_needle, rot);
-        }
-    }
-    if (ui_needle1 != NULL && ui_temp_slider != NULL) {
-        {
-            int32_t rot = (int32_t)lroundf(_lw_clampf((float)lv_slider_get_value(ui_temp_slider), -36000.0f, 36000.0f) * 10.0f) % 3600;
-            if (rot < 0) rot += 3600;
-            if (ui_shape_get_rotation(ui_needle1) != rot) ui_shape_set_rotation(ui_needle1, rot);
-        }
-    }
-    if (ui_needle_highlight != NULL && ui_temp_slider != NULL) {
-        {
-            int32_t rot = (int32_t)lroundf(_lw_clampf((float)lv_slider_get_value(ui_temp_slider), -36000.0f, 36000.0f) * 10.0f) % 3600;
-            if (rot < 0) rot += 3600;
-            if (ui_shape_get_rotation(ui_needle_highlight) != rot) ui_shape_set_rotation(ui_needle_highlight, rot);
-        }
-    }
     if (ui_sleep_timer != NULL) {
         { lv_opa_t o = (lv_opa_t)_lw_clampf(((((float)var_roller_value) < 1.0f) ? 0.0f : 255.0f), 0.0f, 255.0f); if (!lw_style_num_is(ui_sleep_timer, LV_STYLE_OPA, o)) lv_obj_set_style_opa(ui_sleep_timer, o, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT); }
     }
@@ -452,8 +431,28 @@ void bindings_apply(void)
         }
     }
     if (ui_die_choser_window != NULL) {
-        if ((((((float)var_die_choice_toggle)) == 0.0f ? 1.0f : 0.0f)) != 0.0f) lv_obj_add_flag(ui_die_choser_window, LV_OBJ_FLAG_HIDDEN);
+        if ((((float)var_die_choice_toggle)) != 0.0f) lv_obj_add_flag(ui_die_choser_window, LV_OBJ_FLAG_HIDDEN);
         else lv_obj_remove_flag(ui_die_choser_window, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (ui_d_percent != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 100.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_d_percent) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_d_percent, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_d_percent, LV_STATE_CHECKED);
+            }
+        }
+    }
+    if (ui_d20 != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 20.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_d20) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_d20, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_d20, LV_STATE_CHECKED);
+            }
+        }
     }
     if (ui_d12 != NULL) {
         {
@@ -472,16 +471,6 @@ void bindings_apply(void)
             if (want != has) {
                 if (want) lv_obj_add_state(ui_d10, LV_STATE_CHECKED);
                 else lv_obj_remove_state(ui_d10, LV_STATE_CHECKED);
-            }
-        }
-    }
-    if (ui_d4 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 4.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d4) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d4, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d4, LV_STATE_CHECKED);
             }
         }
     }
@@ -505,23 +494,13 @@ void bindings_apply(void)
             }
         }
     }
-    if (ui_d20 != NULL) {
+    if (ui_d4 != NULL) {
         {
-            bool want = ((((float)var_die_chosen == 20.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d20) & LV_STATE_CHECKED) != 0;
+            bool want = ((((float)var_die_chosen == 4.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_d4) & LV_STATE_CHECKED) != 0;
             if (want != has) {
-                if (want) lv_obj_add_state(ui_d20, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d20, LV_STATE_CHECKED);
-            }
-        }
-    }
-    if (ui_d_percent != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 100.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d_percent) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d_percent, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d_percent, LV_STATE_CHECKED);
+                if (want) lv_obj_add_state(ui_d4, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_d4, LV_STATE_CHECKED);
             }
         }
     }
