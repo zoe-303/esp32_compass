@@ -22,8 +22,8 @@ bool var_boot_btn = false;
 static bool var_boot_btn_prev = false;
 char var_latitude[12] = "43.6532";
 static char var_latitude_prev[12] = "43.6532";
-char var_longitude[12] = "79.3832";
-static char var_longitude_prev[12] = "79.3832";
+char var_longitude[12] = "-79.3832";
+static char var_longitude_prev[12] = "-79.3832";
 float var_temp = 0.0f;
 static float var_temp_prev = 0.0f;
 float var_humidity = 0.0f;
@@ -88,6 +88,8 @@ char var_decision_maker_choice[48] = "0";
 static char var_decision_maker_choice_prev[48] = "0";
 bool var_die_choice_toggle = true;
 static bool var_die_choice_toggle_prev = true;
+float var_miles_to_noodle = 0.0f;
+static float var_miles_to_noodle_prev = 0.0f;
 
 const char * var_WifiJoinCode_get(void) { return var_WifiJoinCode; }
 void var_WifiJoinCode_set(const char * value) { snprintf(var_WifiJoinCode, sizeof(var_WifiJoinCode), "%s", value ? value : ""); }
@@ -163,6 +165,8 @@ const char * var_decision_maker_choice_get(void) { return var_decision_maker_cho
 void var_decision_maker_choice_set(const char * value) { snprintf(var_decision_maker_choice, sizeof(var_decision_maker_choice), "%s", value ? value : ""); }
 bool var_die_choice_toggle_get(void) { return var_die_choice_toggle; }
 void var_die_choice_toggle_set(bool value) { var_die_choice_toggle = value; }
+float var_miles_to_noodle_get(void) { return var_miles_to_noodle; }
+void var_miles_to_noodle_set(float value) { var_miles_to_noodle = value; }
 
 // ---- screen off when idle (Hardware > Display) ----
 // The light goes out after a time with nothing happening - no touch, no turn
@@ -346,6 +350,7 @@ void vars_update(bool force)
     var_die_chosen_prev = var_die_chosen;
     snprintf(var_decision_maker_choice_prev, sizeof(var_decision_maker_choice_prev), "%s", var_decision_maker_choice);
     var_die_choice_toggle_prev = var_die_choice_toggle;
+    var_miles_to_noodle_prev = var_miles_to_noodle;
 
     snprintf(var_WifiJoinCode, sizeof(var_WifiJoinCode), "%s", wifi_ap_join());
     snprintf(var_WifiSetupSays, sizeof(var_WifiSetupSays), "%s", wifi_setup_status());
@@ -394,8 +399,15 @@ static inline bool lw_style_num_is(lv_obj_t * o, lv_style_prop_t p, int32_t n)
 
 void bindings_apply(void)
 {
-    char buf[64];   // a number and the longest prefix and postfix
+    char buf[71];   // a number and the longest prefix and postfix
     (void)buf;
+    if (ui_miles_to_noodle != NULL) {
+        snprintf(buf, sizeof(buf), "%.1f m.t.n.", (float)var_miles_to_noodle);
+        {
+            const char * cur = lv_label_get_text(ui_miles_to_noodle);
+            if (!cur || strcmp(cur, buf) != 0) lv_label_set_text(ui_miles_to_noodle, buf);
+        }
+    }
     if (ui_sleep_timer != NULL) {
         { lv_opa_t o = (lv_opa_t)_lw_clampf(((((float)var_roller_value) < 1.0f) ? 0.0f : 255.0f), 0.0f, 255.0f); if (!lw_style_num_is(ui_sleep_timer, LV_STYLE_OPA, o)) lv_obj_set_style_opa(ui_sleep_timer, o, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT); }
     }
@@ -417,9 +429,9 @@ void bindings_apply(void)
             if (!cur || strcmp(cur, buf) != 0) lv_label_set_text(ui_d_num, buf);
         }
     }
-    if (ui_Label1 != NULL) {
-        if ((((((float)var_die_chosen) == 100.0f) ? 0.0f : 1.0f)) != 0.0f) lv_obj_add_flag(ui_Label1, LV_OBJ_FLAG_HIDDEN);
-        else lv_obj_remove_flag(ui_Label1, LV_OBJ_FLAG_HIDDEN);
+    if (ui_percent_indicator != NULL) {
+        if ((((((float)var_die_chosen) == 100.0f) ? 0.0f : 1.0f)) != 0.0f) lv_obj_add_flag(ui_percent_indicator, LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_remove_flag(ui_percent_indicator, LV_OBJ_FLAG_HIDDEN);
     }
     if (ui_choose_die_btn != NULL) {
         {
@@ -431,7 +443,7 @@ void bindings_apply(void)
         }
     }
     if (ui_die_choser_window != NULL) {
-        if ((((float)var_die_choice_toggle)) != 0.0f) lv_obj_add_flag(ui_die_choser_window, LV_OBJ_FLAG_HIDDEN);
+        if (((float)var_die_choice_toggle) != 0.0f) lv_obj_add_flag(ui_die_choser_window, LV_OBJ_FLAG_HIDDEN);
         else lv_obj_remove_flag(ui_die_choser_window, LV_OBJ_FLAG_HIDDEN);
     }
     if (ui_d_percent != NULL) {
@@ -454,33 +466,13 @@ void bindings_apply(void)
             }
         }
     }
-    if (ui_d12 != NULL) {
+    if (ui_d4 != NULL) {
         {
-            bool want = ((((float)var_die_chosen == 12.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d12) & LV_STATE_CHECKED) != 0;
+            bool want = ((((float)var_die_chosen == 4.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_d4) & LV_STATE_CHECKED) != 0;
             if (want != has) {
-                if (want) lv_obj_add_state(ui_d12, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d12, LV_STATE_CHECKED);
-            }
-        }
-    }
-    if (ui_d10 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 10.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d10) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d10, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d10, LV_STATE_CHECKED);
-            }
-        }
-    }
-    if (ui_d8 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 8.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d8) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d8, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d8, LV_STATE_CHECKED);
+                if (want) lv_obj_add_state(ui_d4, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_d4, LV_STATE_CHECKED);
             }
         }
     }
@@ -494,83 +486,33 @@ void bindings_apply(void)
             }
         }
     }
-    if (ui_d4 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 4.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d4) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d4, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d4, LV_STATE_CHECKED);
-            }
-        }
-    }
-    if (ui_d12_3 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 12.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d12_3) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d12_3, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d12_3, LV_STATE_CHECKED);
-            }
-        }
-    }
-    if (ui_d10_3 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 10.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d10_3) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d10_3, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d10_3, LV_STATE_CHECKED);
-            }
-        }
-    }
-    if (ui_d4_3 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 4.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d4_3) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d4_3, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d4_3, LV_STATE_CHECKED);
-            }
-        }
-    }
-    if (ui_d8_3 != NULL) {
+    if (ui_d8 != NULL) {
         {
             bool want = ((((float)var_die_chosen == 8.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d8_3) & LV_STATE_CHECKED) != 0;
+            bool has = (lv_obj_get_state(ui_d8) & LV_STATE_CHECKED) != 0;
             if (want != has) {
-                if (want) lv_obj_add_state(ui_d8_3, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d8_3, LV_STATE_CHECKED);
+                if (want) lv_obj_add_state(ui_d8, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_d8, LV_STATE_CHECKED);
             }
         }
     }
-    if (ui_d6_3 != NULL) {
+    if (ui_d10 != NULL) {
         {
-            bool want = ((((float)var_die_chosen == 6.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d6_3) & LV_STATE_CHECKED) != 0;
+            bool want = ((((float)var_die_chosen == 10.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_d10) & LV_STATE_CHECKED) != 0;
             if (want != has) {
-                if (want) lv_obj_add_state(ui_d6_3, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d6_3, LV_STATE_CHECKED);
+                if (want) lv_obj_add_state(ui_d10, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_d10, LV_STATE_CHECKED);
             }
         }
     }
-    if (ui_d20_3 != NULL) {
+    if (ui_d12 != NULL) {
         {
-            bool want = ((((float)var_die_chosen == 20.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d20_3) & LV_STATE_CHECKED) != 0;
+            bool want = ((((float)var_die_chosen == 12.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_d12) & LV_STATE_CHECKED) != 0;
             if (want != has) {
-                if (want) lv_obj_add_state(ui_d20_3, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d20_3, LV_STATE_CHECKED);
-            }
-        }
-    }
-    if (ui_d_percent_3 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 100.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d_percent_3) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d_percent_3, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d_percent_3, LV_STATE_CHECKED);
+                if (want) lv_obj_add_state(ui_d12, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_d12, LV_STATE_CHECKED);
             }
         }
     }

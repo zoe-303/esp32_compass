@@ -7,8 +7,8 @@ no separate conversion step. Everything in this folder goes onto the board.
 
 | File | Source | Size | Format | Referenced as |
 |---|---|---|---|---|
-| `basic_compass.bin` | basic_compass.png | 466x466 | RGB565 | `S:/basic_compass.bin` |
 | `pickle_logo_smaller.bin` | pickle_logo_smaller.png | 75x75 | RGB565A8 | `S:/pickle_logo_smaller.bin` |
+| `purple_compass.bin` | purple_compass.png | 466x466 | RGB565 | `S:/purple_compass.bin` |
 
 Total: **440.6 KB** of roughly 3.88 MB available.
 
@@ -46,7 +46,7 @@ choose a layout with more room for files on the Hardware tab if these do not fit
 refers to an image by path:
 
 ```c
-lv_image_set_src(ui_Image1, "S:/basic_compass.bin");
+lv_image_set_src(ui_Image1, "S:/pickle_logo_smaller.bin");
 ```
 
 `ui_fs_init()` runs from `setup()` before the UI is built, and prints a warning

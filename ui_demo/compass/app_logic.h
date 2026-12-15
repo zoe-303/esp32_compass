@@ -47,6 +47,7 @@ extern int32_t var_dice;
 extern int32_t var_die_chosen;
 extern char var_decision_maker_choice[48];
 extern bool var_die_choice_toggle;
+extern float var_miles_to_noodle;   // miles
 
 const char * var_WifiJoinCode_get(void);
 void var_WifiJoinCode_set(const char * value);
@@ -122,6 +123,8 @@ const char * var_decision_maker_choice_get(void);
 void var_decision_maker_choice_set(const char * value);
 bool var_die_choice_toggle_get(void);
 void var_die_choice_toggle_set(bool value);
+float var_miles_to_noodle_get(void);
+void var_miles_to_noodle_set(float value);
 
 void app_init(void);          // call after ui_init()
 void app_poll(void);          // call from loop()

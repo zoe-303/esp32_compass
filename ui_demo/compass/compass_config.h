@@ -8,8 +8,10 @@
 // put the address's own in (right-click it in Google Maps to copy them).
 // West longitudes are negative.
 #define HOME_NAME   "Toronto"
-#define HOME_LAT    43.6532f
-#define HOME_LON    (-79.3832f)
+#define HOME_LAT    43.6756f
+#define HOME_LON    (-79.4151f)
+// 43.67560393962801, -79.4151315018517
+ 
 
 // ---- where the compass is: IP geolocation ---------------------------------
 // Looked up over Wi-Fi when it connects, then every GEO_REFRESH_MIN minutes.

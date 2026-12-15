@@ -76,8 +76,8 @@ bool ui_fs_init(void)
     lv_fs_drv_register(&drv);
 
     // Warn early rather than showing empty image placeholders on screen.
-    if (!UI_FS.exists("/basic_compass.bin")) Serial.println("missing asset: /basic_compass.bin");
     if (!UI_FS.exists("/pickle_logo_smaller.bin")) Serial.println("missing asset: /pickle_logo_smaller.bin");
+    if (!UI_FS.exists("/purple_compass.bin")) Serial.println("missing asset: /purple_compass.bin");
 
     return true;
 }

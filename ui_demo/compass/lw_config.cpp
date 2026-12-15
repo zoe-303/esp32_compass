@@ -26,7 +26,7 @@ static char cfgv_wifi_pass[64] = "";
 static bool cfgv_wifi_pass_dirty = false;
 static char cfgv_var_latitude[12] = "43.6532";
 static bool cfgv_var_latitude_dirty = false;
-static char cfgv_var_longitude[12] = "79.3832";
+static char cfgv_var_longitude[12] = "-79.3832";
 static bool cfgv_var_longitude_dirty = false;
 
 static void cfg_touch(bool * flag, bool autosave)
@@ -85,7 +85,7 @@ void cfg_factory_reset(void)
     cfgv_wifi_pass_dirty = false;
     snprintf(cfgv_var_latitude, sizeof(cfgv_var_latitude), "%s", "43.6532");
     cfgv_var_latitude_dirty = false;
-    snprintf(cfgv_var_longitude, sizeof(cfgv_var_longitude), "%s", "79.3832");
+    snprintf(cfgv_var_longitude, sizeof(cfgv_var_longitude), "%s", "-79.3832");
     cfgv_var_longitude_dirty = false;
     cfg_auto_dirty = false;
     Serial.println("[cfg] settings cleared");
