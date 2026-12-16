@@ -59,3 +59,11 @@
 #define CAL_MAX_S        60      // then it fits what it has
 #define CAL_DONE_COVER   0.80f   // share of directions reached to finish early
 #define CAL_MIN_COVER    0.50f   // fewer than this and it fails
+
+// ---- shake to roll (dice screen) -------------------------------------------------
+// A shake is any reading where the accelerometer's total pull differs from 1 g by
+// more than SHAKE_G. It must last SHAKE_MIN_MS to count (so a knock does not roll),
+// and the roll happens SHAKE_END_MS after the last strong movement.
+#define SHAKE_G        0.6f
+#define SHAKE_MIN_MS   150
+#define SHAKE_END_MS   300

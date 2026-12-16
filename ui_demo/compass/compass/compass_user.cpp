@@ -572,6 +572,38 @@ static void serial_poll(void)
     }
 }
 
+// ---- shake to roll the dice ------------------------------------------------------
+// On the dice screen, shaking the compass shows "yell" for as long as the shaking
+// lasts, then rolls: var_dice = random(1, var_die_chosen), as the centre triangle does.
+static void shake_poll(void)
+{
+    static bool shaking = false, yell_on = false;
+    static uint32_t first_hit = 0, last_hit = 0;
+
+    bool on_dice = ui_dice && ui_yell && lv_screen_active() == ui_dice;
+    if (!on_dice || !imu_ok) { shaking = yell_on = false; return; }   // screen may be rebuilt: touch nothing
+
+    float dev = fabsf(sqrtf(acc[0] * acc[0] + acc[1] * acc[1] + acc[2] * acc[2]) - 1.0f);
+    uint32_t now = millis();
+
+    if (dev > SHAKE_G) {
+        if (!shaking) { shaking = true; first_hit = now; }
+        last_hit = now;
+        if (!yell_on && last_hit - first_hit >= SHAKE_MIN_MS) {
+            yell_on = true;
+            lv_obj_set_style_opa(ui_yell, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+        }
+    } else if (shaking && now - last_hit > SHAKE_END_MS) {
+        shaking = false;
+        if (yell_on) {
+            yell_on = false;
+            lv_obj_set_style_opa(ui_yell, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+            var_dice = (int32_t)(_lw_randf(1.0f, (float)var_die_chosen));
+            bindings_apply();
+        }
+    }
+}
+
 // ---- setup and loop ---------------------------------------------------------------
 static lv_obj_t * hooked_screen = nullptr;
 
@@ -609,6 +641,7 @@ void compass_loop(void)
 
     if (mag.poll()) {
         read_imu();
+        shake_poll();
         track_gyro_bias();
         const float * raw = mag.field();
         cal_feed(raw);
