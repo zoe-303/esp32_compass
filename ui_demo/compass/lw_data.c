@@ -33,35 +33,6 @@ bool var_Stations_remove(int i)
     return true;
 }
 
-// ---- die_types ----
-int32_t var_die_types[var_die_types_cap] = {
-    6,
-    8,
-    20,
-};
-volatile int var_die_types_count = 3;
-
-int var_die_types_add(int32_t value)
-{
-    int i = var_die_types_count;
-    if (i >= var_die_types_cap) return -1;
-    var_die_types[i] = value;
-    // The item is in place before anything can count it: the audio task
-    // reads this list from the other core.
-    __sync_synchronize();
-    var_die_types_count = i + 1;
-    return i;
-}
-
-bool var_die_types_remove(int i)
-{
-    int count = var_die_types_count;
-    if (i < 0 || i >= count) return false;
-    for (int k = i; k < count - 1; k++) var_die_types[k] = var_die_types[k + 1];
-    var_die_types_count = count - 1;
-    return true;
-}
-
 // ---- Items ----
 var_Items_t var_Items[var_Items_cap] = {
     { "Item 1", "A line about item 1", "Everything there is to say about item 1. It can be as long as it needs to be." },

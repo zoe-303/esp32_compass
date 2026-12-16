@@ -83,11 +83,16 @@ lv_obj_t * ui_d_num;
 lv_obj_t * ui_percent_indicator;
 lv_obj_t * ui_choose_die_btn;
 lv_obj_t * ui_choose_die_btn_label;
-lv_obj_t * ui_die_choser_window;
+lv_obj_t * ui_die_options_panel;
 lv_obj_t * ui_d_percent;
 lv_obj_t * ui_d_percent_label;
 lv_obj_t * ui_d20;
 lv_obj_t * ui_d20_label;
+lv_obj_t * ui_mid_row;
+lv_obj_t * ui_d10;
+lv_obj_t * ui_d10_label;
+lv_obj_t * ui_d12;
+lv_obj_t * ui_d12_label;
 lv_obj_t * ui_bottom_row;
 lv_obj_t * ui_d4;
 lv_obj_t * ui_d4_label;
@@ -95,29 +100,20 @@ lv_obj_t * ui_d6;
 lv_obj_t * ui_d6_label;
 lv_obj_t * ui_d8;
 lv_obj_t * ui_d8_label;
-lv_obj_t * ui_mid_row;
-lv_obj_t * ui_d10;
-lv_obj_t * ui_d10_label;
-lv_obj_t * ui_d12;
-lv_obj_t * ui_d12_label;
+lv_obj_t * ui_Label1;
 lv_obj_t * ui_settings;
-lv_obj_t * ui_settings_list;
-lv_obj_t * ui_battery_icon;
-lv_obj_t * ui_settings_title_2;
-lv_obj_t * ui_wifi_icon;
-lv_obj_t * ui_wifi_label;
-lv_obj_t * ui_display_icon;
-lv_obj_t * ui_display_label;
-lv_obj_t * ui_wifi_connect;
-lv_obj_t * ui_wifi_setup_panel;
+lv_obj_t * ui_wifi_panel;
+lv_obj_t * ui_Button1;
+lv_obj_t * ui_Button1_label;
 lv_obj_t * ui_WiFiByPhone1;
-lv_obj_t * ui_QRCode1;
-lv_obj_t * ui_wifi_message;
-lv_obj_t * ui_display_settings;
+lv_obj_t * ui_display_container;
 lv_obj_t * ui_display_slider;
 lv_obj_t * ui_display_title;
-
-void (*_ui_screen_built)(lv_obj_t * screen) = NULL;
+lv_obj_t * ui_battery_icon;
+lv_obj_t * ui_wifi_connect;
+lv_obj_t * ui_wifi_setup_panel;
+lv_obj_t * ui_wifi_message;
+lv_obj_t * ui_QRCode1;
 
 void ui_init(void)
 {
@@ -131,7 +127,7 @@ void ui_init(void)
     ui_radio_screen_init();
     ui_dice_screen_init();
     ui_settings_screen_init();
-    ui_display_settings_screen_init();
+    ui_wifi_connect_screen_init();
     ui_welcome_screen_init();
     lv_screen_load(ui_welcome);
 }

@@ -124,11 +124,16 @@ extern lv_obj_t * ui_d_num;
 extern lv_obj_t * ui_percent_indicator;
 extern lv_obj_t * ui_choose_die_btn;
 extern lv_obj_t * ui_choose_die_btn_label;
-extern lv_obj_t * ui_die_choser_window;
+extern lv_obj_t * ui_die_options_panel;
 extern lv_obj_t * ui_d_percent;
 extern lv_obj_t * ui_d_percent_label;
 extern lv_obj_t * ui_d20;
 extern lv_obj_t * ui_d20_label;
+extern lv_obj_t * ui_mid_row;
+extern lv_obj_t * ui_d10;
+extern lv_obj_t * ui_d10_label;
+extern lv_obj_t * ui_d12;
+extern lv_obj_t * ui_d12_label;
 extern lv_obj_t * ui_bottom_row;
 extern lv_obj_t * ui_d4;
 extern lv_obj_t * ui_d4_label;
@@ -136,40 +141,27 @@ extern lv_obj_t * ui_d6;
 extern lv_obj_t * ui_d6_label;
 extern lv_obj_t * ui_d8;
 extern lv_obj_t * ui_d8_label;
-extern lv_obj_t * ui_mid_row;
-extern lv_obj_t * ui_d10;
-extern lv_obj_t * ui_d10_label;
-extern lv_obj_t * ui_d12;
-extern lv_obj_t * ui_d12_label;
+extern lv_obj_t * ui_Label1;
 void ui_dice_screen_init(void);
 
 // ---- settings ----
 extern lv_obj_t * ui_settings;
-extern lv_obj_t * ui_settings_list;
+extern lv_obj_t * ui_wifi_panel;
+extern lv_obj_t * ui_Button1;
+extern lv_obj_t * ui_Button1_label;
+extern lv_obj_t * ui_WiFiByPhone1;
+extern lv_obj_t * ui_display_container;
+extern lv_obj_t * ui_display_slider;
+extern lv_obj_t * ui_display_title;
 extern lv_obj_t * ui_battery_icon;
-extern lv_obj_t * ui_settings_title_2;
-extern lv_obj_t * ui_wifi_icon;
-extern lv_obj_t * ui_wifi_label;
-extern lv_obj_t * ui_display_icon;
-extern lv_obj_t * ui_display_label;
 void ui_settings_screen_init(void);
 
 // ---- wifi_connect ----
 extern lv_obj_t * ui_wifi_connect;
 extern lv_obj_t * ui_wifi_setup_panel;
-extern lv_obj_t * ui_WiFiByPhone1;
-extern lv_obj_t * ui_QRCode1;
 extern lv_obj_t * ui_wifi_message;
+extern lv_obj_t * ui_QRCode1;
 void ui_wifi_connect_screen_init(void);
-
-// ---- display_settings ----
-extern lv_obj_t * ui_display_settings;
-extern lv_obj_t * ui_display_slider;
-extern lv_obj_t * ui_display_title;
-void ui_display_settings_screen_init(void);
-
-// Set by app_logic: called with each screen built after start, once it exists.
-extern void (*_ui_screen_built)(lv_obj_t * screen);
 
 void ui_event_welcome(lv_event_t * e);
 void ui_event_compass_icon_panel(lv_event_t * e);
@@ -189,20 +181,16 @@ void ui_event_center_triangle(lv_event_t * e);
 void ui_event_choose_die_btn(lv_event_t * e);
 void ui_event_d_percent(lv_event_t * e);
 void ui_event_d20(lv_event_t * e);
+void ui_event_d10(lv_event_t * e);
+void ui_event_d12(lv_event_t * e);
 void ui_event_d4(lv_event_t * e);
 void ui_event_d6(lv_event_t * e);
 void ui_event_d8(lv_event_t * e);
-void ui_event_d10(lv_event_t * e);
-void ui_event_d12(lv_event_t * e);
 void ui_event_settings(lv_event_t * e);
-void ui_event_settings_list(lv_event_t * e);
-void ui_event_wifi_icon(lv_event_t * e);
-void ui_event_wifi_label(lv_event_t * e);
-void ui_event_display_icon(lv_event_t * e);
-void ui_event_display_label(lv_event_t * e);
-void ui_event_wifi_connect(lv_event_t * e);
-void ui_event_display_settings(lv_event_t * e);
+void ui_event_Button1(lv_event_t * e);
 void ui_event_display_slider(lv_event_t * e);
+void ui_event_wifi_connect(lv_event_t * e);
+void ui_event_wifi_setup_panel(lv_event_t * e);
 
 void ui_init(void);
 

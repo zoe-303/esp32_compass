@@ -496,8 +496,25 @@ static void set_needle_rotation(int32_t tenths)
     for (lv_obj_t * o : parts) if (o) ui_shape_set_rotation(o, tenths);
 }
 
+
+// Distance to HOME in miles, shown on the compass screen (var_miles_to_noodle).
+// bindings_apply() only runs when the shown value changes (0.1 mi steps), because
+// it refreshes every bound widget and the heading loop runs at 50 Hz.
+static void update_distance(void)
+{
+    static float shown = -1.0f;
+    float miles = isnan(here_lat) ? 0.0f
+                                  : cm_distance_km(here_lat, here_lon, HOME_LAT, HOME_LON) * 0.621371f;
+    miles = roundf(miles * 10.0f) / 10.0f;
+    if (miles == shown) return;
+    shown = miles;
+    var_miles_to_noodle_set(miles);
+    bindings_apply();
+}
+
 static void update_needle(void)
 {
+    update_distance();
     if (!fus.have_heading) return;
     float true_heading = fus.heading + declination(nullptr);
     float target = isnan(here_lat) ? 0.0f   // nowhere known: point at true north

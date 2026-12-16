@@ -18,6 +18,7 @@ embedded in firmware and shared, as long as these notices go with them.
 | `ui_font_my_ringbearer_medium_36.c` | Ringbearer Medium | 36 px | MIT License | Ringbearer, V.1.00 (C) Pete Klassen, 2002. - https://opensource.org/licenses/MIT |
 | `ui_font_my_ringbearer_medium_40.c` | Ringbearer Medium | 40 px | MIT License | Ringbearer, V.1.00 (C) Pete Klassen, 2002. - https://opensource.org/licenses/MIT |
 | `ui_font_my_ringbearer_medium_48.c` | Ringbearer Medium | 48 px | MIT License | Ringbearer, V.1.00 (C) Pete Klassen, 2002. - https://opensource.org/licenses/MIT |
+| `ui_font_my_ringbearer_medium_64.c` | Ringbearer Medium | 64 px | MIT License | Ringbearer, V.1.00 (C) Pete Klassen, 2002. - https://opensource.org/licenses/MIT |
 
 ## Ringbearer, V.1.00 (C) Pete Klassen, 2002.
 

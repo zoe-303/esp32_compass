@@ -10,7 +10,7 @@ extern "C" {
 
 #include "lvgl.h"
 
-// No "Call function" events defined yet.
+void my_callback(lv_event_t * e);
 
 #ifdef __cplusplus
 } /*extern "C"*/

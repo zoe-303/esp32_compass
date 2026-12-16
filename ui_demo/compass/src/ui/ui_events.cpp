@@ -9,4 +9,8 @@
 #include <Arduino.h>   // Serial, String, millis() and the rest
 #include "ui.h"
 
-// Add a "Call function" event to a widget to get a stub here.
+void __attribute__((weak)) my_callback(lv_event_t * e)   // weak: one of your own anywhere in the sketch is used instead
+{
+    // TODO: your code here
+}
+

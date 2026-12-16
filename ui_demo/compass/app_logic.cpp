@@ -442,9 +442,9 @@ void bindings_apply(void)
             }
         }
     }
-    if (ui_die_choser_window != NULL) {
-        if (((float)var_die_choice_toggle) != 0.0f) lv_obj_add_flag(ui_die_choser_window, LV_OBJ_FLAG_HIDDEN);
-        else lv_obj_remove_flag(ui_die_choser_window, LV_OBJ_FLAG_HIDDEN);
+    if (ui_die_options_panel != NULL) {
+        if (((float)var_die_choice_toggle) != 0.0f) lv_obj_add_flag(ui_die_options_panel, LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_remove_flag(ui_die_options_panel, LV_OBJ_FLAG_HIDDEN);
     }
     if (ui_d_percent != NULL) {
         {
@@ -463,6 +463,26 @@ void bindings_apply(void)
             if (want != has) {
                 if (want) lv_obj_add_state(ui_d20, LV_STATE_CHECKED);
                 else lv_obj_remove_state(ui_d20, LV_STATE_CHECKED);
+            }
+        }
+    }
+    if (ui_d10 != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 10.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_d10) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_d10, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_d10, LV_STATE_CHECKED);
+            }
+        }
+    }
+    if (ui_d12 != NULL) {
+        {
+            bool want = ((((float)var_die_chosen == 12.0f) ? 1.0f : 0.0f)) != 0.0f;
+            bool has = (lv_obj_get_state(ui_d12) & LV_STATE_CHECKED) != 0;
+            if (want != has) {
+                if (want) lv_obj_add_state(ui_d12, LV_STATE_CHECKED);
+                else lv_obj_remove_state(ui_d12, LV_STATE_CHECKED);
             }
         }
     }
@@ -496,38 +516,19 @@ void bindings_apply(void)
             }
         }
     }
-    if (ui_d10 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 10.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d10) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d10, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d10, LV_STATE_CHECKED);
-            }
-        }
+    if (ui_Label1 != NULL) {
+        if (((((float)var_dice == 69.0f) ? 0.0f : 1.0f)) != 0.0f) lv_obj_add_flag(ui_Label1, LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_remove_flag(ui_Label1, LV_OBJ_FLAG_HIDDEN);
     }
-    if (ui_d12 != NULL) {
-        {
-            bool want = ((((float)var_die_chosen == 12.0f) ? 1.0f : 0.0f)) != 0.0f;
-            bool has = (lv_obj_get_state(ui_d12) & LV_STATE_CHECKED) != 0;
-            if (want != has) {
-                if (want) lv_obj_add_state(ui_d12, LV_STATE_CHECKED);
-                else lv_obj_remove_state(ui_d12, LV_STATE_CHECKED);
-            }
-        }
+    if (ui_wifi_panel != NULL && ui_Button1 != NULL) {
+        if (((lv_obj_has_state(ui_Button1, LV_STATE_CHECKED) ? 1.0f : 0.0f)) != 0.0f) lv_obj_add_flag(ui_wifi_panel, LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_remove_flag(ui_wifi_panel, LV_OBJ_FLAG_HIDDEN);
     }
     if (ui_battery_icon != NULL) {
         ui_battery_set_level(ui_battery_icon, (int32_t)lroundf(_lw_clampf((float)var_battery_charge, -1000.0f, 1000.0f)));
     }
     if (ui_battery_icon != NULL) {
         ui_battery_set_charging(ui_battery_icon, ((float)var_charging) != 0.0f);
-    }
-    if (ui_QRCode1 != NULL) {
-        {
-            const char * s = var_WifiJoinCode;
-            if (!s) s = "";
-            ui_qr_set(ui_QRCode1, s);
-        }
     }
     if (ui_wifi_message != NULL) {
         {
@@ -538,6 +539,13 @@ void bindings_apply(void)
             }
         }
     }
+    if (ui_QRCode1 != NULL) {
+        {
+            const char * s = var_WifiJoinCode;
+            if (!s) s = "";
+            ui_qr_set(ui_QRCode1, s);
+        }
+    }
 }
 
 static void bind_write_0(lv_event_t * e)
@@ -546,17 +554,9 @@ static void bind_write_0(lv_event_t * e)
     var_roller_value = (int32_t)(float)lv_roller_get_selected(o);
 }
 
-// scr: the screen just built, or NULL at start for every screen built at boot.
-static void bindings_attach(lv_obj_t * scr)
+static void bindings_attach(void)
 {
-    (void)scr;
-    if (ui_sleep_timer_roller && scr == NULL) lv_obj_add_event_cb(ui_sleep_timer_roller, bind_write_0, (lv_event_code_t)(LV_EVENT_VALUE_CHANGED | LV_EVENT_PREPROCESS), NULL);
-}
-
-static void app_screen_built(lv_obj_t * screen)
-{
-    bindings_attach(screen);
-    bindings_apply();
+    if (ui_sleep_timer_roller) lv_obj_add_event_cb(ui_sleep_timer_roller, bind_write_0, (lv_event_code_t)(LV_EVENT_VALUE_CHANGED | LV_EVENT_PREPROCESS), NULL);
 }
 
 void app_init(void)
@@ -568,8 +568,7 @@ void app_init(void)
     hw_refresh_now();
     vars_update(true);
     bindings_apply();
-    bindings_attach(NULL);
-    _ui_screen_built = app_screen_built;
+    bindings_attach();
     sleep_begin();   // after ui_init(): every input device is there to be read through it
 }
 

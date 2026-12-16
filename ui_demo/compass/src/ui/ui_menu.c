@@ -86,7 +86,7 @@ void ui_menu_screen_init(void)
     lv_obj_remove_flag(ui_compass_panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(ui_compass_panel, LV_OBJ_FLAG_CLICKABLE);
     static const int32_t ui_compass_panel_grid_cols[] = { LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
-    static const int32_t ui_compass_panel_grid_rows[] = { LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
+    static const int32_t ui_compass_panel_grid_rows[] = { LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
     lv_obj_set_grid_dsc_array(ui_compass_panel, ui_compass_panel_grid_cols, ui_compass_panel_grid_rows);
     lv_obj_set_grid_align(ui_compass_panel, LV_GRID_ALIGN_CENTER, LV_GRID_ALIGN_CENTER);
     lv_obj_set_style_bg_color(ui_compass_panel, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -130,7 +130,7 @@ void ui_menu_screen_init(void)
     lv_obj_set_height(ui_compass_label, 88);
     lv_obj_set_x(ui_compass_label, 40);
     lv_obj_set_y(ui_compass_label, 224);
-    lv_obj_set_grid_cell(ui_compass_label, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
+    lv_obj_set_grid_cell(ui_compass_label, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 2, 1);
     lv_label_set_long_mode(ui_compass_label, LV_LABEL_LONG_DOT);
     lv_label_set_text(ui_compass_label, "A compass that always points towards the place we met.");
     lv_obj_set_style_text_color(ui_compass_label, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -145,7 +145,7 @@ void ui_menu_screen_init(void)
     lv_obj_remove_flag(ui_info_panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(ui_info_panel, LV_OBJ_FLAG_CLICKABLE);
     static const int32_t ui_info_panel_grid_cols[] = { LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
-    static const int32_t ui_info_panel_grid_rows[] = { LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
+    static const int32_t ui_info_panel_grid_rows[] = { LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
     lv_obj_set_grid_dsc_array(ui_info_panel, ui_info_panel_grid_cols, ui_info_panel_grid_rows);
     lv_obj_set_grid_align(ui_info_panel, LV_GRID_ALIGN_CENTER, LV_GRID_ALIGN_CENTER);
     lv_obj_set_style_bg_color(ui_info_panel, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -155,7 +155,7 @@ void ui_menu_screen_init(void)
     lv_obj_set_width(ui_info_title, 464);
     lv_obj_set_height(ui_info_title, 48);
     lv_obj_set_align(ui_info_title, LV_ALIGN_CENTER);
-    lv_obj_set_grid_cell(ui_info_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
+    lv_obj_set_grid_cell(ui_info_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 0, 1);
     lv_label_set_long_mode(ui_info_title, LV_LABEL_LONG_WRAP);
     lv_label_set_text(ui_info_title, "Toronto Info");
     lv_obj_set_style_text_color(ui_info_title, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -185,10 +185,10 @@ void ui_menu_screen_init(void)
 
     ui_info_label = lv_label_create(ui_info_panel);
     lv_obj_set_width(ui_info_label, 328);
-    lv_obj_set_height(ui_info_label, 88);
+    lv_obj_set_height(ui_info_label, 128);
     lv_obj_set_align(ui_info_label, LV_ALIGN_TOP_MID);
     lv_obj_set_pos(ui_info_label, -40, 232);
-    lv_obj_set_grid_cell(ui_info_label, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
+    lv_obj_set_grid_cell(ui_info_label, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 2, 1);
     lv_label_set_long_mode(ui_info_label, LV_LABEL_LONG_WRAP);
     lv_label_set_text(ui_info_label, "The time and weather in Toronto, so you can always see what's happening.");
     lv_obj_set_style_text_color(ui_info_label, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -203,7 +203,7 @@ void ui_menu_screen_init(void)
     lv_obj_remove_flag(ui_radio_panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(ui_radio_panel, LV_OBJ_FLAG_CLICKABLE);
     static const int32_t ui_radio_panel_grid_cols[] = { LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
-    static const int32_t ui_radio_panel_grid_rows[] = { LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
+    static const int32_t ui_radio_panel_grid_rows[] = { LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
     lv_obj_set_grid_dsc_array(ui_radio_panel, ui_radio_panel_grid_cols, ui_radio_panel_grid_rows);
     lv_obj_set_grid_align(ui_radio_panel, LV_GRID_ALIGN_CENTER, LV_GRID_ALIGN_CENTER);
     lv_obj_set_style_bg_color(ui_radio_panel, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -213,7 +213,7 @@ void ui_menu_screen_init(void)
     lv_obj_set_width(ui_radio_title, 464);
     lv_obj_set_height(ui_radio_title, 48);
     lv_obj_set_align(ui_radio_title, LV_ALIGN_CENTER);
-    lv_obj_set_grid_cell(ui_radio_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
+    lv_obj_set_grid_cell(ui_radio_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 0, 1);
     lv_label_set_long_mode(ui_radio_title, LV_LABEL_LONG_WRAP);
     lv_label_set_text(ui_radio_title, "Streaming Radio");
     lv_obj_set_style_text_color(ui_radio_title, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -248,7 +248,7 @@ void ui_menu_screen_init(void)
     lv_obj_set_width(ui_radio_label, 320);
     lv_obj_set_height(ui_radio_label, 88);
     lv_obj_set_y(ui_radio_label, 184);
-    lv_obj_set_grid_cell(ui_radio_label, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
+    lv_obj_set_grid_cell(ui_radio_label, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 2, 1);
     lv_label_set_long_mode(ui_radio_label, LV_LABEL_LONG_WRAP);
     lv_label_set_text(ui_radio_label, "Tunes for you, with a sleep timer too!\nAn internet radio to help you sleep.");
     lv_obj_set_style_text_color(ui_radio_label, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -262,9 +262,8 @@ void ui_menu_screen_init(void)
     lv_obj_set_align(ui_dice_panel, LV_ALIGN_CENTER);
     lv_obj_remove_flag(ui_dice_panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(ui_dice_panel, LV_OBJ_FLAG_CLICKABLE);
-    // 1 row added for the children that have no cell of their own
     static const int32_t ui_dice_panel_grid_cols[] = { LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
-    static const int32_t ui_dice_panel_grid_rows[] = { LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
+    static const int32_t ui_dice_panel_grid_rows[] = { LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
     lv_obj_set_grid_dsc_array(ui_dice_panel, ui_dice_panel_grid_cols, ui_dice_panel_grid_rows);
     lv_obj_set_grid_align(ui_dice_panel, LV_GRID_ALIGN_CENTER, LV_GRID_ALIGN_CENTER);
     lv_obj_set_style_bg_color(ui_dice_panel, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -275,7 +274,7 @@ void ui_menu_screen_init(void)
     lv_obj_set_height(ui_dice_title, 48);
     lv_obj_set_align(ui_dice_title, LV_ALIGN_TOP_MID);
     lv_obj_set_pos(ui_dice_title, 0, 176);
-    lv_obj_set_grid_cell(ui_dice_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
+    lv_obj_set_grid_cell(ui_dice_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 0, 1);
     lv_label_set_long_mode(ui_dice_title, LV_LABEL_LONG_WRAP);
     lv_label_set_text(ui_dice_title, "Emergency Die");
     lv_obj_set_style_text_color(ui_dice_title, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -322,9 +321,8 @@ void ui_menu_screen_init(void)
     lv_obj_set_align(ui_settiong_panel, LV_ALIGN_CENTER);
     lv_obj_remove_flag(ui_settiong_panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(ui_settiong_panel, LV_OBJ_FLAG_CLICKABLE);
-    // 1 row added for the children that have no cell of their own
     static const int32_t ui_settiong_panel_grid_cols[] = { LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
-    static const int32_t ui_settiong_panel_grid_rows[] = { LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST };
+    static const int32_t ui_settiong_panel_grid_rows[] = { LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST };
     lv_obj_set_grid_dsc_array(ui_settiong_panel, ui_settiong_panel_grid_cols, ui_settiong_panel_grid_rows);
     lv_obj_set_grid_align(ui_settiong_panel, LV_GRID_ALIGN_CENTER, LV_GRID_ALIGN_CENTER);
     lv_obj_set_style_bg_color(ui_settiong_panel, lv_color_hex(0x410441), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -335,7 +333,7 @@ void ui_menu_screen_init(void)
     lv_obj_set_height(ui_settings_title, 56);
     lv_obj_set_align(ui_settings_title, LV_ALIGN_TOP_MID);
     lv_obj_set_pos(ui_settings_title, 0, 176);
-    lv_obj_set_grid_cell(ui_settings_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
+    lv_obj_set_grid_cell(ui_settings_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 0, 1);
     lv_label_set_long_mode(ui_settings_title, LV_LABEL_LONG_WRAP);
     lv_label_set_text(ui_settings_title, "Settings");
     lv_obj_set_style_text_color(ui_settings_title, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
