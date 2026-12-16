@@ -14,6 +14,7 @@ folder leaves them alone:
 | `compass_user.cpp` | `user_setup()` / `user_loop()`: sensors, fusion, needle, calibration screen, IP lookup, serial commands |
 | `compass_math.h/.cpp` | Plain C++ math: calibration fit, axis detection, tilt-compensated heading, bearing, declination table |
 | `mag_mmc5983ma.h/.cpp` | MMC5983MA driver with SET/RESET offset removal, non-blocking |
+| `display_tune.h/.cpp` | Panel transfers on the other core, and the brightness slider fix |
 
 No new libraries: `HTTPClient`, `WiFi` and `Preferences` are part of the ESP32 core.
 
@@ -60,10 +61,26 @@ No new libraries: `HTTPClient`, `WiFi` and `Preferences` are part of the ESP32 c
 
 ## Serial commands
 
-`status`, `cal`, `cal clear`, `raw`, `gyro` (re-measure gyro bias), `geo` (look up the
+`status`, `cal`, `cal clear`, `raw`, `perf` (frames per second and draw time), `gyro` (re-measure gyro bias), `geo` (look up the
 location now), `here <lat> <lon>` / `here ip`, `decl <deg>` / `decl auto`.
 
+## Drawing speed
+
+- The compass face (`S:/basic_compass.bin`, 434 KB) is read into PSRAM once. LVGL has no
+  image cache in this `lv_conf.h`, so before this every frame read the pixels under the
+  needle back out of flash.
+- The needle isn't redrawn for changes under 0.4° (`NEEDLE_DEADBAND`), so a compass lying
+  still doesn't keep redrawing the needle from sensor flicker.
+- `display_tune.cpp` sends each strip to the panel from a task on core 0 while LVGL draws
+  the next strip on core 1. The generated flush waited for every strip, so the second draw
+  buffer was never used. This applies to every screen.
+- `perf` on the serial port prints frames per second and the time each frame takes.
+
 ## Notes
+
+- The brightness slider's event is set to `LV_EVENT_INSERT` (an event only text areas send),
+  so the slider did nothing. `display_tune.cpp` adds the same action on value changed. Change
+  the event's trigger to "Value changed" in LCD Wizard as well.
 
 - The needle is the three shapes `ui_needle`, `ui_needle1` and `ui_needle_highlight` on the
   compass screen; `compass_user.cpp` turns them with `ui_shape_set_rotation()`. If you

@@ -14,6 +14,7 @@
 //   status            what it knows
 //   cal               calibrate now          cal clear   forget the calibration
 //   raw               start/stop printing the sensors 10 times a second
+//   perf              start/stop printing how long the screen takes to draw
 //   gyro              measure the gyro's bias now (keep it still)
 //   here <lat> <lon>  where it is, overriding IP geolocation; "here ip" to go back
 //   geo               look up IP geolocation now
@@ -30,6 +31,7 @@
 #include "compass_config.h"
 #include "compass_math.h"
 #include "mag_mmc5983ma.h"
+#include "display_tune.h"
 
 extern SensorQMI8658 per_IMU;   // hardware.cpp's, on the same bus
 
@@ -489,11 +491,88 @@ static void cal_feed(const float m[3])
 static float needle_deg = NAN;
 
 // The three shapes that make the needle, turned together (tenths of a degree,
-// clockwise; ui_shape_set_rotation() redraws only when the angle changes).
+// clockwise). Each turn redraws a large box around the needle, so a change
+// smaller than NEEDLE_DEADBAND (the sensors' last flicker) is not drawn.
+#define NEEDLE_DEADBAND 4   // tenths of a degree
+static int32_t needle_drawn = -1;
+
 static void set_needle_rotation(int32_t tenths)
 {
+    if (needle_drawn >= 0) {
+        int32_t d = tenths - needle_drawn;
+        if (d > 1800) d -= 3600;
+        if (d < -1800) d += 3600;
+        if (d > -NEEDLE_DEADBAND && d < NEEDLE_DEADBAND) return;
+    }
+    needle_drawn = tenths;
     lv_obj_t * parts[] = { ui_needle, ui_needle1, ui_needle_highlight };
     for (lv_obj_t * o : parts) if (o) ui_shape_set_rotation(o, tenths);
+}
+
+// ---- the compass face, in memory ---------------------------------------------------
+// The designer sets the compass screen's background to a picture file
+// ("S:/basic_compass.bin"). LVGL keeps no image cache here, so every time the
+// needle moves it reads the pixels under it back out of flash: most of the time
+// a frame takes. Read the file once into PSRAM and draw from there instead.
+static lv_image_dsc_t face_dsc;
+static uint8_t * face_px = nullptr;
+
+static void preload_background(lv_obj_t * scr)
+{
+    const void * src = lv_obj_get_style_bg_image_src(scr, LV_PART_MAIN);
+    if (!src || lv_image_src_get_type(src) != LV_IMAGE_SRC_FILE) return;   // none, or already in memory
+    const char * path = (const char *)src;
+    lv_fs_file_t f;
+    if (lv_fs_open(&f, path, LV_FS_MODE_RD) != LV_FS_RES_OK) {
+        Serial.printf("compass: cannot open %s to keep it in memory\n", path);
+        return;
+    }
+    lv_image_header_t h;
+    uint32_t got = 0;
+    bool ok = lv_fs_read(&f, &h, sizeof(h), &got) == LV_FS_RES_OK && got == sizeof(h)
+           && h.magic == LV_IMAGE_HEADER_MAGIC && !(h.flags & LV_IMAGE_FLAGS_COMPRESSED)
+           && h.w > 0 && h.h > 0 && h.stride > 0;
+    uint32_t size = ok ? (uint32_t)h.stride * h.h : 0;
+    uint8_t * px = nullptr;
+    if (ok) {
+        px = (uint8_t *)heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        ok = px && lv_fs_read(&f, px, size, &got) == LV_FS_RES_OK && got == size;
+    }
+    lv_fs_close(&f);
+    if (!ok) {
+        if (px) heap_caps_free(px);
+        Serial.printf("compass: could not load %s into memory; drawing it from flash\n", path);
+        return;
+    }
+    if (face_px) heap_caps_free(face_px);
+    face_px = px;
+    memset(&face_dsc, 0, sizeof(face_dsc));
+    face_dsc.header = h;
+    face_dsc.data_size = size;
+    face_dsc.data = face_px;
+    lv_obj_set_style_bg_image_src(scr, &face_dsc, LV_PART_MAIN | LV_STATE_DEFAULT);
+    Serial.printf("compass: %s kept in memory (%ux%u, %lu KB)\n", path, (unsigned)h.w, (unsigned)h.h, (unsigned long)(size / 1024));
+}
+
+// ---- how long the screen takes to draw ("perf") ------------------------------------
+static bool perf_on = false;
+static uint32_t perf_start_us = 0, perf_frames = 0, perf_sum_us = 0, perf_max_us = 0, perf_at = 0;
+
+static void perf_event(lv_event_t * e)
+{
+    if (!perf_on) return;
+    if (lv_event_get_code(e) == LV_EVENT_RENDER_START) { perf_start_us = micros(); return; }
+    uint32_t us = micros() - perf_start_us;
+    perf_frames++;
+    perf_sum_us += us;
+    if (us > perf_max_us) perf_max_us = us;
+    uint32_t now = millis();
+    if ((uint32_t)(now - perf_at) >= 1000) {
+        Serial.printf("draw: %lu frames/s, %.1f ms each, slowest %.1f ms\n", (unsigned long)perf_frames,
+                      perf_frames ? perf_sum_us / 1000.0f / perf_frames : 0.0f, perf_max_us / 1000.0f);
+        perf_frames = perf_sum_us = perf_max_us = 0;
+        perf_at = now;
+    }
 }
 
 static void update_needle(void)
@@ -545,13 +624,25 @@ static void serial_poll(void)
             Serial.println("compass: calibration forgotten");
         }
         else if (!strcmp(line, "raw")) raw_print = !raw_print;
+        else if (!strcmp(line, "perf")) {
+            static bool hooked = false;
+            lv_display_t * d = lv_display_get_default();
+            if (!hooked && d) {
+                lv_display_add_event_cb(d, perf_event, LV_EVENT_RENDER_START, NULL);
+                lv_display_add_event_cb(d, perf_event, LV_EVENT_RENDER_READY, NULL);
+                hooked = true;
+            }
+            perf_on = !perf_on;
+            perf_frames = perf_sum_us = perf_max_us = 0;
+            perf_at = millis();
+        }
         else if (!strcmp(line, "gyro")) { still.force = true; Serial.println("compass: keep it still for 2 s"); }
         else if (!strcmp(line, "geo")) { geo_kick = true; Serial.println("compass: looking up IP geolocation"); }
         else if (!strcmp(line, "here ip")) { compass_clear_here(); Serial.println("compass: using IP geolocation"); }
         else if (sscanf(line, "here %f %f", &a, &b) == 2) { compass_set_here(a, b); print_status(); }
         else if (!strcmp(line, "decl auto")) { decl_manual = NAN; prefs.remove("decl"); print_status(); }
         else if (sscanf(line, "decl %f", &a) == 1) { decl_manual = a; prefs.putFloat("decl", a); print_status(); }
-        else if (line[0]) Serial.println("compass: status | cal | cal clear | raw | gyro | geo | here <lat> <lon> | here ip | decl <deg> | decl auto");
+        else if (line[0]) Serial.println("compass: status | cal | cal clear | raw | perf | gyro | geo | here <lat> <lon> | here ip | decl <deg> | decl auto");
     }
 }
 
@@ -565,6 +656,7 @@ static void compass_screen_event(lv_event_t * e)
 
 void compass_setup(void)
 {
+    display_tune_setup();
     prefs.begin("compass", false);
     load_all();
     choose_axes();
@@ -582,11 +674,13 @@ void compass_setup(void)
 
 void compass_loop(void)
 {
+    display_tune_loop();
     serial_poll();
     geo_take();
 
     if (ui_compass && ui_compass != hooked_screen) {
         lv_obj_add_event_cb(ui_compass, compass_screen_event, LV_EVENT_LONG_PRESSED, NULL);
+        preload_background(ui_compass);
         hooked_screen = ui_compass;
     }
 
