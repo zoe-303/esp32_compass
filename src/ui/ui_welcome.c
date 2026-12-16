@@ -10,7 +10,7 @@ void ui_event_welcome(lv_event_t * e)
     (void)target;
 
     if (event_code == LV_EVENT_GESTURE && _ui_gesture_mine(e)) {
-        _ui_screen_change(&ui_welcome_2, LV_SCR_LOAD_ANIM_OUT_BOTTOM, 500, 0, &ui_welcome_2_screen_init);
+        _ui_screen_change(&ui_welcome_2, LV_SCR_LOAD_ANIM_FADE_OUT, 500, 0, &ui_welcome_2_screen_init);
     }
 }
 

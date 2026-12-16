@@ -3,6 +3,17 @@
 
 #include "ui.h"
 
+void ui_event_menu(lv_event_t * e)
+{
+    lv_event_code_t event_code = lv_event_get_code(e);
+    lv_obj_t * target = (lv_obj_t *)lv_event_get_target_obj(e);
+    (void)target;
+
+    if (event_code == LV_EVENT_SCREEN_LOADED) {
+        ui_toast("Swipe right to scroll", UI_TOAST_INFO, 2500, true);
+    }
+}
+
 void ui_event_compass_icon_panel(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
@@ -94,12 +105,12 @@ void ui_menu_screen_init(void)
 
     ui_compass_title = lv_label_create(ui_compass_panel);
     lv_obj_set_width(ui_compass_title, 464);
-    lv_obj_set_height(ui_compass_title, 56);
+    lv_obj_set_height(ui_compass_title, 96);
     lv_obj_set_align(ui_compass_title, LV_ALIGN_CENTER);
-    lv_obj_set_pos(ui_compass_title, 0, -8);
+    lv_obj_set_pos(ui_compass_title, 0, -48);
     lv_obj_set_grid_cell(ui_compass_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 0, 1);
     lv_label_set_long_mode(ui_compass_title, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(ui_compass_title, "Noodle Finder");
+    lv_label_set_text(ui_compass_title, "Noodle \nFinder");
     lv_obj_set_style_text_color(ui_compass_title, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_compass_title, &ui_font_my_ringbearer_medium_36, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_compass_title, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -153,11 +164,11 @@ void ui_menu_screen_init(void)
 
     ui_info_title = lv_label_create(ui_info_panel);
     lv_obj_set_width(ui_info_title, 464);
-    lv_obj_set_height(ui_info_title, 48);
+    lv_obj_set_height(ui_info_title, 96);
     lv_obj_set_align(ui_info_title, LV_ALIGN_CENTER);
     lv_obj_set_grid_cell(ui_info_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 0, 1);
     lv_label_set_long_mode(ui_info_title, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(ui_info_title, "Toronto Info");
+    lv_label_set_text(ui_info_title, "Toronto \nInfo");
     lv_obj_set_style_text_color(ui_info_title, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_info_title, &ui_font_my_ringbearer_medium_36, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_info_title, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -211,11 +222,11 @@ void ui_menu_screen_init(void)
 
     ui_radio_title = lv_label_create(ui_radio_panel);
     lv_obj_set_width(ui_radio_title, 464);
-    lv_obj_set_height(ui_radio_title, 48);
+    lv_obj_set_height(ui_radio_title, 96);
     lv_obj_set_align(ui_radio_title, LV_ALIGN_CENTER);
     lv_obj_set_grid_cell(ui_radio_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 0, 1);
     lv_label_set_long_mode(ui_radio_title, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(ui_radio_title, "Streaming Radio");
+    lv_label_set_text(ui_radio_title, "Streaming \nRadio");
     lv_obj_set_style_text_color(ui_radio_title, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_radio_title, &ui_font_my_ringbearer_medium_36, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_radio_title, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -271,12 +282,12 @@ void ui_menu_screen_init(void)
 
     ui_dice_title = lv_label_create(ui_dice_panel);
     lv_obj_set_width(ui_dice_title, 464);
-    lv_obj_set_height(ui_dice_title, 48);
+    lv_obj_set_height(ui_dice_title, 96);
     lv_obj_set_align(ui_dice_title, LV_ALIGN_TOP_MID);
     lv_obj_set_pos(ui_dice_title, 0, 176);
     lv_obj_set_grid_cell(ui_dice_title, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_END, 0, 1);
     lv_label_set_long_mode(ui_dice_title, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(ui_dice_title, "Emergency Die");
+    lv_label_set_text(ui_dice_title, "Emergency\nDie");
     lv_obj_set_style_text_color(ui_dice_title, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_dice_title, &ui_font_my_ringbearer_medium_36, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_dice_title, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -374,6 +385,7 @@ void ui_menu_screen_init(void)
     lv_obj_set_style_text_align(ui_settings_label, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_decor(ui_settings_label, LV_TEXT_DECOR_NONE, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
+    lv_obj_add_event_cb(ui_menu, ui_event_menu, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_compass_icon_panel, ui_event_compass_icon_panel, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_info_icon_panel, ui_event_info_icon_panel, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_radio_icon_panel, ui_event_radio_icon_panel, LV_EVENT_ALL, NULL);

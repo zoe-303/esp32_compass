@@ -12,6 +12,9 @@ void ui_event_dice(lv_event_t * e)
     if (event_code == LV_EVENT_GESTURE && lv_indev_get_gesture_dir(lv_indev_active()) == LV_DIR_BOTTOM && _ui_gesture_mine(e)) {
         _ui_screen_change(&ui_menu, LV_SCR_LOAD_ANIM_OUT_BOTTOM, 500, 0, &ui_menu_screen_init);
     }
+    if (event_code == LV_EVENT_SCREEN_LOADED) {
+        ui_toast("Tap or shake to roll!", UI_TOAST_INFO, 2500, false);
+    }
 }
 
 void ui_event_center_triangle(lv_event_t * e)
@@ -316,17 +319,6 @@ void ui_dice_screen_init(void)
     lv_obj_set_style_text_align(ui_dice_numbers, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_decor(ui_dice_numbers, LV_TEXT_DECOR_NONE, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_tap_me_label = lv_label_create(ui_dice);
-    lv_obj_set_width(ui_tap_me_label, 100);
-    lv_obj_set_height(ui_tap_me_label, 24);
-    lv_obj_set_x(ui_tap_me_label, 183);
-    lv_obj_set_y(ui_tap_me_label, 288);
-    lv_label_set_long_mode(ui_tap_me_label, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(ui_tap_me_label, "Tap me.");
-    lv_obj_set_style_text_color(ui_tap_me_label, lv_color_hex(0x7E557E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_tap_me_label, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_align(ui_tap_me_label, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
     ui_yell = lv_label_create(ui_dice);
     lv_obj_set_width(ui_yell, 466);
     lv_obj_set_height(ui_yell, 466);
@@ -361,7 +353,7 @@ void ui_dice_screen_init(void)
     lv_obj_set_grid_cell(ui_d_label, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_START, 0, 1);
     lv_label_set_long_mode(ui_d_label, LV_LABEL_LONG_WRAP);
     lv_label_set_text(ui_d_label, "D");
-    lv_obj_set_style_text_color(ui_d_label, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(ui_d_label, lv_color_hex(0x7E557E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_d_label, &ui_font_my_ringbearer_medium_22, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_d_label, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_pad_top(ui_d_label, 10, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -372,7 +364,7 @@ void ui_dice_screen_init(void)
     lv_obj_set_grid_cell(ui_d_num, LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_START, 0, 1);
     lv_label_set_long_mode(ui_d_num, LV_LABEL_LONG_WRAP);
     lv_label_set_text(ui_d_num, "?");
-    lv_obj_set_style_text_color(ui_d_num, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(ui_d_num, lv_color_hex(0x7E557E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_d_num, &ui_font_my_ringbearer_medium_40, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_d_num, LV_TEXT_ALIGN_LEFT, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
@@ -383,7 +375,7 @@ void ui_dice_screen_init(void)
     lv_obj_set_y(ui_percent_indicator, 161);
     lv_label_set_long_mode(ui_percent_indicator, LV_LABEL_LONG_WRAP);
     lv_label_set_text(ui_percent_indicator, "%");
-    lv_obj_set_style_text_color(ui_percent_indicator, lv_color_hex(0xFF9000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(ui_percent_indicator, lv_color_hex(0x7E557E), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_percent_indicator, &ui_font_my_ringbearer_medium_40, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_percent_indicator, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 

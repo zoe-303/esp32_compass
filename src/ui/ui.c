@@ -77,7 +77,6 @@ lv_obj_t * ui_poly_far_r;
 lv_obj_t * ui_poly_lower_r;
 lv_obj_t * ui_poly_lower_l;
 lv_obj_t * ui_dice_numbers;
-lv_obj_t * ui_tap_me_label;
 lv_obj_t * ui_yell;
 lv_obj_t * ui_die_indicator_panel;
 lv_obj_t * ui_d_label;

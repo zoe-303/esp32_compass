@@ -15,6 +15,9 @@ void ui_event_compass(lv_event_t * e)
     if (event_code == LV_EVENT_SCREEN_LOADED) {
         ui_toast_motion(UI_TOAST_MOVE_SLIDE, UI_TOAST_MOVE_FADE, 200); ui_toast("Swipe down for the menu", UI_TOAST_INFO, 2500, true);
     }
+    if (event_code == LV_EVENT_SCREEN_LOADED) {
+        ui_toast_motion(UI_TOAST_MOVE_NONE, UI_TOAST_MOVE_FADE, 200); ui_toast("( Miles To Noodle )", UI_TOAST_INFO, 2500, false);
+    }
 }
 
 void ui_compass_screen_init(void)

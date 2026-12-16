@@ -122,7 +122,6 @@ extern lv_obj_t * ui_poly_far_r;
 extern lv_obj_t * ui_poly_lower_r;
 extern lv_obj_t * ui_poly_lower_l;
 extern lv_obj_t * ui_dice_numbers;
-extern lv_obj_t * ui_tap_me_label;
 extern lv_obj_t * ui_yell;
 extern lv_obj_t * ui_die_indicator_panel;
 extern lv_obj_t * ui_d_label;
@@ -171,6 +170,7 @@ void ui_wifi_connect_screen_init(void);
 
 void ui_event_welcome(lv_event_t * e);
 void ui_event_welcome_2(lv_event_t * e);
+void ui_event_menu(lv_event_t * e);
 void ui_event_compass_icon_panel(lv_event_t * e);
 void ui_event_info_icon_panel(lv_event_t * e);
 void ui_event_radio_icon_panel(lv_event_t * e);

@@ -78,7 +78,7 @@ void ui_radio_screen_init(void)
     lv_obj_set_height(ui_volume_arc, 328);
     lv_obj_set_x(ui_volume_arc, 72);
     lv_obj_set_y(ui_volume_arc, 120);
-    lv_arc_set_range(ui_volume_arc, 20, 100);
+    lv_arc_set_range(ui_volume_arc, 20, 95);
     lv_arc_set_bg_angles(ui_volume_arc, 135, 225);
     lv_arc_set_angles(ui_volume_arc, 200, 45);
     lv_arc_set_mode(ui_volume_arc, LV_ARC_MODE_REVERSE);
