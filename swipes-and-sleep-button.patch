@@ -1,0 +1,273 @@
+From 4936f2e9e009a67e3c83e19aede91c508bab9d75 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 19:01:06 -0500
+Subject: [PATCH] Faster swipes, and the PWR button sleeps the device
+
+- Read touch every 10 ms instead of 30, so swipes are recognised sooner
+- Cap screen-change animations at 250 ms (the design's are mostly 500 ms fades)
+- Short press of PWR (GPIO 3): screen dark, panel sleep-in, ESP32 light sleep
+  until the next press; wakes at the same brightness. Long holds are left alone
+  so holding PWR still powers the board off
+---
+ ui_demo/compass/COMPASS.md       | 17 ++++++-
+ ui_demo/compass/compass_config.h | 13 +++++
+ ui_demo/compass/compass_user.cpp |  2 +
+ ui_demo/compass/display_tune.cpp | 39 +++++++++++++++
+ ui_demo/compass/power_button.cpp | 83 ++++++++++++++++++++++++++++++++
+ ui_demo/compass/power_button.h   |  4 ++
+ 6 files changed, 157 insertions(+), 1 deletion(-)
+ create mode 100644 ui_demo/compass/power_button.cpp
+ create mode 100644 ui_demo/compass/power_button.h
+
+diff --git a/ui_demo/compass/COMPASS.md b/ui_demo/compass/COMPASS.md
+index 1235a8c..769ae0d 100644
+--- a/ui_demo/compass/COMPASS.md
++++ b/ui_demo/compass/COMPASS.md
+@@ -14,7 +14,8 @@ folder leaves them alone:
+ | `compass_user.cpp` | `user_setup()` / `user_loop()`: sensors, fusion, needle, calibration screen, IP lookup, serial commands |
+ | `compass_math.h/.cpp` | Plain C++ math: calibration fit, axis detection, tilt-compensated heading, bearing, declination table |
+ | `mag_mmc5983ma.h/.cpp` | MMC5983MA driver with SET/RESET offset removal, non-blocking |
+-| `display_tune.h/.cpp` | Panel transfers on the other core, and the brightness slider fix |
++| `display_tune.h/.cpp` | Panel transfers on the other core, faster swipes, the brightness slider fix |
++| `power_button.h/.cpp` | The PWR button puts the device to sleep and wakes it |
+ 
+ No new libraries: `HTTPClient`, `WiFi` and `Preferences` are part of the ESP32 core.
+ 
+@@ -74,8 +75,22 @@ location now), `here <lat> <lon>` / `here ip`, `decl <deg>` / `decl auto`.
+ - `display_tune.cpp` sends each strip to the panel from a task on core 0 while LVGL draws
+   the next strip on core 1. The generated flush waited for every strip, so the second draw
+   buffer was never used. This applies to every screen.
++- Swipes: touch is read every 10 ms instead of every 30 (`TOUCH_READ_MS`), and every screen
++  change is cut to 250 ms (`TRANSITION_MAX_MS`) instead of the designer's 500.
++- Most screen changes in the design are **fades**. A fade is the slowest change LVGL has: every
++  frame it draws both whole screens into a separate layer and blends them. In LCD Wizard, change
++  them to a slide (Move or Over, in any direction) for much smoother swipes.
+ - `perf` on the serial port prints frames per second and the time each frame takes.
+ 
++## Sleep button
++
++A short press of PWR (GPIO 3) turns the screen off, puts the panel to sleep, and puts the ESP32
++into light sleep. Another press wakes it at the brightness it had. While it sleeps, nothing
++runs, so moving it or touching the screen doesn't wake it. Wi-Fi drops and reconnects on waking.
++Holding PWR for longer than 1.5 s does nothing here, so holding it to switch the board off still
++works. To use BOOT instead, set `SLEEP_BUTTON_PIN 0` and `SLEEP_BUTTON_ACTIVE_HIGH 0` in
++`compass_config.h`.
++
+ ## Notes
+ 
+ - The brightness slider's event is set to `LV_EVENT_INSERT` (an event only text areas send),
+diff --git a/ui_demo/compass/compass_config.h b/ui_demo/compass/compass_config.h
+index 14d7f9f..0ad7411 100644
+--- a/ui_demo/compass/compass_config.h
++++ b/ui_demo/compass/compass_config.h
+@@ -57,3 +57,16 @@
+ #define CAL_MAX_S        60      // then it fits what it has
+ #define CAL_DONE_COVER   0.80f   // share of directions reached to finish early
+ #define CAL_MIN_COVER    0.50f   // fewer than this and it fails
++
++// ---- the sleep button ---------------------------------------------------------
++// A short press sleeps the device (panel off, CPU in light sleep); a press wakes
++// it. PWR is GPIO 3 and reads high when pressed; for BOOT instead use pin 0, 0.
++// Held longer than SLEEP_BUTTON_MAX_MS it does nothing, so holding PWR to
++// switch the board off still works.
++#define SLEEP_BUTTON_PIN         3
++#define SLEEP_BUTTON_ACTIVE_HIGH 1
++#define SLEEP_BUTTON_MAX_MS      1500
++
++// ---- screen changes ---------------------------------------------------------------
++#define TOUCH_READ_MS        10    // LVGL's default is 30: swipes are seen sooner
++#define TRANSITION_MAX_MS    250   // a screen change no longer than this (0 = instant)
+diff --git a/ui_demo/compass/compass_user.cpp b/ui_demo/compass/compass_user.cpp
+index b059442..743380c 100644
+--- a/ui_demo/compass/compass_user.cpp
++++ b/ui_demo/compass/compass_user.cpp
+@@ -32,6 +32,7 @@
+ #include "compass_math.h"
+ #include "mag_mmc5983ma.h"
+ #include "display_tune.h"
++#include "power_button.h"
+ 
+ extern SensorQMI8658 per_IMU;   // hardware.cpp's, on the same bus
+ 
+@@ -675,6 +676,7 @@ void compass_setup(void)
+ void compass_loop(void)
+ {
+     display_tune_loop();
++    power_button_loop();
+     serial_poll();
+     geo_take();
+ 
+diff --git a/ui_demo/compass/display_tune.cpp b/ui_demo/compass/display_tune.cpp
+index edb6d6f..0b46a3c 100644
+--- a/ui_demo/compass/display_tune.cpp
++++ b/ui_demo/compass/display_tune.cpp
+@@ -14,12 +14,18 @@
+ //    LV_EVENT_INSERT, which only text areas send: moving it changed nothing.
+ //    This adds the same action on LV_EVENT_VALUE_CHANGED. (Fix the event's
+ //    trigger to "Value changed" in LCD Wizard too; both together do no harm.)
++//
++// 3. Swipes: touch is read every TOUCH_READ_MS (LVGL's default is 30 ms), and
++//    a screen change is cut to TRANSITION_MAX_MS. The designer's changes are
++//    mostly 500 ms fades, and a fade is the dearest change there is: every frame
++//    LVGL draws both whole screens into a layer and blends it.
+ 
+ #include <Arduino.h>
+ #include <Arduino_GFX_Library.h>
+ #include "src/ui/ui.h"
+ #include "src/ui/ui_backlight.h"
+ #include "display_tune.h"
++#include "compass_config.h"
+ 
+ extern Arduino_GFX * gfx;   // compass.ino's
+ 
+@@ -93,15 +99,48 @@ static void brightness_changed(lv_event_t * e)
+     _ui_backlight_from_widget(s, 10);   // the 10 % floor the design gives it
+ }
+ 
++// ---- swipes ------------------------------------------------------------------------
++static void faster_touch(void)
++{
++    for (lv_indev_t * i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i)) {
++        lv_timer_t * t = lv_indev_get_read_timer(i);
++        if (t) lv_timer_set_period(t, TOUCH_READ_MS);
++    }
++}
++
++// A screen change in progress: shorten the animations it started (one on each
++// screen; the screen it leaves and the one it loads).
++static void shorten(lv_obj_t * scr)
++{
++    if (!scr) return;
++    lv_anim_t * a = lv_anim_get(scr, NULL);
++    if (a && lv_anim_get_time(a) > TRANSITION_MAX_MS) lv_anim_set_duration(a, TRANSITION_MAX_MS);
++}
++
++static void cap_transitions(void)
++{
++    static lv_obj_t * done = nullptr;
++    lv_display_t * d = lv_display_get_default();
++    lv_obj_t * to = d ? lv_display_get_screen_loading(d) : nullptr;
++    if (!to) { done = nullptr; return; }
++    if (to == done) return;
++    done = to;
++    shorten(to);
++    shorten(lv_display_get_screen_prev(d));
++    shorten(lv_screen_active());
++}
++
+ // ---- hooks ---------------------------------------------------------------------------
+ void display_tune_setup(void)
+ {
+     if (start_async_flush()) Serial.println("display: panel transfers on core 0, drawing overlaps them");
+     else Serial.println("display: could not start the transfer task; drawing as before");
++    faster_touch();
+ }
+ 
+ void display_tune_loop(void)
+ {
++    cap_transitions();
+     // The display_settings screen is built when it is first opened: hook its
+     // slider when it appears (and again if the screen is ever rebuilt).
+     if (ui_display_slider && ui_display_slider != hooked_slider) {
+diff --git a/ui_demo/compass/power_button.cpp b/ui_demo/compass/power_button.cpp
+new file mode 100644
+index 0000000..3a29d49
+--- /dev/null
++++ b/ui_demo/compass/power_button.cpp
+@@ -0,0 +1,83 @@
++// power_button.cpp - the sleep button (SLEEP_BUTTON_PIN in compass_config.h).
++//
++// A short press puts the device to sleep: the screen goes dark the way "Screen
++// off when idle" does it (so it comes back at the same brightness), the panel
++// is put into its own sleep, and the ESP32 goes into light sleep until the
++// button is pressed again. In light sleep nothing runs, so moving the compass
++// or touching the screen does not wake it, unlike a screen that has only gone
++// dark. Wi-Fi drops while asleep and joins again on waking; the needle and
++// the IP location carry on where they were.
++// Not part of any LCD Wizard export: an export never overwrites this file.
++
++#include <Arduino.h>
++#include <Arduino_GFX_Library.h>
++#include <esp_sleep.h>
++#include <driver/gpio.h>
++#include "src/ui/ui.h"
++#include "app_logic.h"
++#include "compass_config.h"
++#include "power_button.h"
++
++extern Arduino_DataBus * bus;   // compass.ino's
++
++static bool pressed(void)
++{
++    int v = digitalRead(SLEEP_BUTTON_PIN);
++    return SLEEP_BUTTON_ACTIVE_HIGH ? v == HIGH : v == LOW;
++}
++
++static void panel_command(uint8_t c)
++{
++    bus->beginWrite();
++    bus->writeCommand(c);
++    bus->endWrite();
++}
++
++static void wait_for_release(void)
++{
++    uint32_t t = millis();
++    while (pressed() && millis() - t < 5000) delay(10);
++    delay(40);   // let it stop bouncing
++}
++
++static void sleep_now(void)
++{
++    Serial.println("sleep: going to sleep - press the button to wake");
++    Serial.flush();
++    app_screen_sleep();          // dark, remembering the level it was lit at
++    panel_command(0x28);         // display off
++    panel_command(0x10);         // panel sleep in
++    delay(10);
++
++    gpio_wakeup_enable((gpio_num_t)SLEEP_BUTTON_PIN, SLEEP_BUTTON_ACTIVE_HIGH ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL);
++    esp_sleep_enable_gpio_wakeup();
++    for (;;) {
++        esp_light_sleep_start();
++        // Only a real press wakes it: held for 30 ms, not a glitch.
++        delay(30);
++        if (pressed()) break;
++    }
++    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
++    gpio_wakeup_disable((gpio_num_t)SLEEP_BUTTON_PIN);
++
++    panel_command(0x11);         // panel sleep out
++    delay(120);                  // the CO5300 needs this before the next command
++    panel_command(0x29);         // display on
++    lv_obj_invalidate(lv_screen_active());   // draw everything fresh
++    app_screen_wake();           // light, at the level it had
++    Serial.println("sleep: awake");
++    wait_for_release();          // the waking press must not sleep it again
++}
++
++void power_button_loop(void)
++{
++    static bool was = false;
++    static uint32_t down_at = 0;
++    bool now = pressed();
++    if (now && !was) down_at = millis();
++    if (!now && was) {
++        uint32_t held = millis() - down_at;
++        if (held >= 30 && held <= SLEEP_BUTTON_MAX_MS) sleep_now();
++    }
++    was = pressed();
++}
+diff --git a/ui_demo/compass/power_button.h b/ui_demo/compass/power_button.h
+new file mode 100644
+index 0000000..b68f806
+--- /dev/null
++++ b/ui_demo/compass/power_button.h
+@@ -0,0 +1,4 @@
++// power_button.h - see power_button.cpp. Not part of any LCD Wizard export.
++#pragma once
++
++void power_button_loop(void);   // every pass of loop(), outside lv_timer_handler()
+-- 
+2.43.0
+
