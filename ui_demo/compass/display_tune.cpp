@@ -14,12 +14,18 @@
 //    LV_EVENT_INSERT, which only text areas send: moving it changed nothing.
 //    This adds the same action on LV_EVENT_VALUE_CHANGED. (Fix the event's
 //    trigger to "Value changed" in LCD Wizard too; both together do no harm.)
+//
+// 3. Swipes: touch is read every TOUCH_READ_MS (LVGL's default is 30 ms), and
+//    a screen change is cut to TRANSITION_MAX_MS. The designer's changes are
+//    mostly 500 ms fades, and a fade is the dearest change there is: every frame
+//    LVGL draws both whole screens into a layer and blends it.
 
 #include <Arduino.h>
 #include <Arduino_GFX_Library.h>
 #include "src/ui/ui.h"
 #include "src/ui/ui_backlight.h"
 #include "display_tune.h"
+#include "compass_config.h"
 
 extern Arduino_GFX * gfx;   // compass.ino's
 
@@ -93,15 +99,48 @@ static void brightness_changed(lv_event_t * e)
     _ui_backlight_from_widget(s, 10);   // the 10 % floor the design gives it
 }
 
+// ---- swipes ------------------------------------------------------------------------
+static void faster_touch(void)
+{
+    for (lv_indev_t * i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i)) {
+        lv_timer_t * t = lv_indev_get_read_timer(i);
+        if (t) lv_timer_set_period(t, TOUCH_READ_MS);
+    }
+}
+
+// A screen change in progress: shorten the animations it started (one on each
+// screen; the screen it leaves and the one it loads).
+static void shorten(lv_obj_t * scr)
+{
+    if (!scr) return;
+    lv_anim_t * a = lv_anim_get(scr, NULL);
+    if (a && lv_anim_get_time(a) > TRANSITION_MAX_MS) lv_anim_set_duration(a, TRANSITION_MAX_MS);
+}
+
+static void cap_transitions(void)
+{
+    static lv_obj_t * done = nullptr;
+    lv_display_t * d = lv_display_get_default();
+    lv_obj_t * to = d ? lv_display_get_screen_loading(d) : nullptr;
+    if (!to) { done = nullptr; return; }
+    if (to == done) return;
+    done = to;
+    shorten(to);
+    shorten(lv_display_get_screen_prev(d));
+    shorten(lv_screen_active());
+}
+
 // ---- hooks ---------------------------------------------------------------------------
 void display_tune_setup(void)
 {
     if (start_async_flush()) Serial.println("display: panel transfers on core 0, drawing overlaps them");
     else Serial.println("display: could not start the transfer task; drawing as before");
+    faster_touch();
 }
 
 void display_tune_loop(void)
 {
+    cap_transitions();
     // The display_settings screen is built when it is first opened: hook its
     // slider when it appears (and again if the screen is ever rebuilt).
     if (ui_display_slider && ui_display_slider != hooked_slider) {

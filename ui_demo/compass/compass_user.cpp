@@ -32,6 +32,7 @@
 #include "compass_math.h"
 #include "mag_mmc5983ma.h"
 #include "display_tune.h"
+#include "power_button.h"
 
 extern SensorQMI8658 per_IMU;   // hardware.cpp's, on the same bus
 
@@ -675,6 +676,7 @@ void compass_setup(void)
 void compass_loop(void)
 {
     display_tune_loop();
+    power_button_loop();
     serial_poll();
     geo_take();
 

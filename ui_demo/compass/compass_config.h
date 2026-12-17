@@ -57,3 +57,16 @@
 #define CAL_MAX_S        60      // then it fits what it has
 #define CAL_DONE_COVER   0.80f   // share of directions reached to finish early
 #define CAL_MIN_COVER    0.50f   // fewer than this and it fails
+
+// ---- the sleep button ---------------------------------------------------------
+// A short press sleeps the device (panel off, CPU in light sleep); a press wakes
+// it. PWR is GPIO 3 and reads high when pressed; for BOOT instead use pin 0, 0.
+// Held longer than SLEEP_BUTTON_MAX_MS it does nothing, so holding PWR to
+// switch the board off still works.
+#define SLEEP_BUTTON_PIN         3
+#define SLEEP_BUTTON_ACTIVE_HIGH 1
+#define SLEEP_BUTTON_MAX_MS      1500
+
+// ---- screen changes ---------------------------------------------------------------
+#define TOUCH_READ_MS        10    // LVGL's default is 30: swipes are seen sooner
+#define TRANSITION_MAX_MS    250   // a screen change no longer than this (0 = instant)

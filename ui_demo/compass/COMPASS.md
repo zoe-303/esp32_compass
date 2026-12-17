@@ -14,7 +14,8 @@ folder leaves them alone:
 | `compass_user.cpp` | `user_setup()` / `user_loop()`: sensors, fusion, needle, calibration screen, IP lookup, serial commands |
 | `compass_math.h/.cpp` | Plain C++ math: calibration fit, axis detection, tilt-compensated heading, bearing, declination table |
 | `mag_mmc5983ma.h/.cpp` | MMC5983MA driver with SET/RESET offset removal, non-blocking |
-| `display_tune.h/.cpp` | Panel transfers on the other core, and the brightness slider fix |
+| `display_tune.h/.cpp` | Panel transfers on the other core, faster swipes, the brightness slider fix |
+| `power_button.h/.cpp` | The PWR button puts the device to sleep and wakes it |
 
 No new libraries: `HTTPClient`, `WiFi` and `Preferences` are part of the ESP32 core.
 
@@ -74,7 +75,21 @@ location now), `here <lat> <lon>` / `here ip`, `decl <deg>` / `decl auto`.
 - `display_tune.cpp` sends each strip to the panel from a task on core 0 while LVGL draws
   the next strip on core 1. The generated flush waited for every strip, so the second draw
   buffer was never used. This applies to every screen.
+- Swipes: touch is read every 10 ms instead of every 30 (`TOUCH_READ_MS`), and every screen
+  change is cut to 250 ms (`TRANSITION_MAX_MS`) instead of the designer's 500.
+- Most screen changes in the design are **fades**. A fade is the slowest change LVGL has: every
+  frame it draws both whole screens into a separate layer and blends them. In LCD Wizard, change
+  them to a slide (Move or Over, in any direction) for much smoother swipes.
 - `perf` on the serial port prints frames per second and the time each frame takes.
+
+## Sleep button
+
+A short press of PWR (GPIO 3) turns the screen off, puts the panel to sleep, and puts the ESP32
+into light sleep. Another press wakes it at the brightness it had. While it sleeps, nothing
+runs, so moving it or touching the screen doesn't wake it. Wi-Fi drops and reconnects on waking.
+Holding PWR for longer than 1.5 s does nothing here, so holding it to switch the board off still
+works. To use BOOT instead, set `SLEEP_BUTTON_PIN 0` and `SLEEP_BUTTON_ACTIVE_HIGH 0` in
+`compass_config.h`.
 
 ## Notes
 
